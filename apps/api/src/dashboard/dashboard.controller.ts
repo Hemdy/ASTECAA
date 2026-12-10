@@ -23,5 +23,10 @@ export class DashboardController {
   async getSidebarCounts() {
     return this.dashboard.getSidebarCounts();
   }
+
+  @Get('search')
+  async searchGlobal(@Query('q') query?: string) {
+    return this.dashboard.searchGlobal(query || '');
+  }
 }
 

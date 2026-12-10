@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { and, desc, eq, gte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, or, sql } from 'drizzle-orm';
 import {
   announcements,
   appUsers,
+  candidates,
   contactSubmissions,
   communityMessages,
   communityReactions,
@@ -11,11 +12,17 @@ import {
   eventRegistrations,
   events,
   galleryItems,
+  mediaFiles,
+  positions,
   session,
   stories,
   votes,
 } from '@astec/database';
-import type { AdminActivityItem } from '@astec/types';
+import type {
+  AdminActivityItem,
+  AdminGlobalSearchResponse,
+  AdminSearchGroup,
+} from '@astec/types';
 import { DatabaseService } from '../database/database.service.js';
 
 @Injectable()
@@ -632,6 +639,396 @@ export class DashboardService {
 
     activityList.sort((a, b) => b.timestamp - a.timestamp);
     return activityList;
+  }
+
+  async searchGlobal(rawQuery: string): Promise<AdminGlobalSearchResponse> {
+    const trimmed = rawQuery.trim();
+    if (trimmed.length < 2) {
+      return { query: trimmed, total: 0, groups: [] };
+    }
+
+    const db = this.database.db;
+    const escaped = trimmed.replace(/[\\%_]/g, '\\$&');
+    const pattern = `%${escaped}%`;
+    const perCategoryLimit = 5;
+
+    const [
+      matchedEvents,
+      matchedStories,
+      matchedUsers,
+      matchedAnnouncements,
+      matchedGallery,
+      matchedComments,
+      matchedContacts,
+      matchedMedia,
+      matchedElections,
+      matchedCandidates,
+    ] = await Promise.all([
+      db
+        .select({
+          id: events.id,
+          title: events.title,
+          venue: events.venue,
+          category: events.category,
+          startDate: events.startDate,
+          status: events.status,
+        })
+        .from(events)
+        .where(
+          or(
+            ilike(events.title, pattern),
+            ilike(events.subtitle, pattern),
+            ilike(events.venue, pattern),
+            ilike(events.city, pattern),
+            ilike(events.category, pattern),
+            ilike(events.organizer, pattern),
+          ),
+        )
+        .orderBy(desc(events.createdAt))
+        .limit(perCategoryLimit),
+      db
+        .select({
+          id: stories.id,
+          title: stories.title,
+          author: stories.author,
+          category: stories.category,
+          status: stories.status,
+        })
+        .from(stories)
+        .where(
+          or(
+            ilike(stories.title, pattern),
+            ilike(stories.excerpt, pattern),
+            ilike(stories.author, pattern),
+            ilike(stories.category, pattern),
+          ),
+        )
+        .orderBy(desc(stories.createdAt))
+        .limit(perCategoryLimit),
+      db
+        .select({
+          id: appUsers.id,
+          fullName: appUsers.fullName,
+          email: appUsers.email,
+          department: appUsers.department,
+          graduationYear: appUsers.graduationYear,
+          status: appUsers.status,
+        })
+        .from(appUsers)
+        .where(
+          or(
+            ilike(appUsers.fullName, pattern),
+            ilike(appUsers.email, pattern),
+            ilike(appUsers.department, pattern),
+            ilike(appUsers.graduationYear, pattern),
+          ),
+        )
+        .orderBy(desc(appUsers.createdAt))
+        .limit(perCategoryLimit),
+      db
+        .select({
+          id: announcements.id,
+          title: announcements.title,
+          channel: announcements.channel,
+          status: announcements.status,
+        })
+        .from(announcements)
+        .where(
+          or(
+            ilike(announcements.title, pattern),
+            ilike(announcements.body, pattern),
+            ilike(announcements.channel, pattern),
+          ),
+        )
+        .orderBy(desc(announcements.createdAt))
+        .limit(perCategoryLimit),
+      db
+        .select({
+          id: galleryItems.id,
+          title: galleryItems.title,
+          album: galleryItems.album,
+          year: galleryItems.year,
+          mediaType: galleryItems.mediaType,
+        })
+        .from(galleryItems)
+        .where(
+          or(
+            ilike(galleryItems.title, pattern),
+            ilike(galleryItems.description, pattern),
+            ilike(galleryItems.album, pattern),
+          ),
+        )
+        .orderBy(desc(galleryItems.createdAt))
+        .limit(perCategoryLimit),
+      db
+        .select({
+          id: communityMessages.id,
+          author: communityMessages.author,
+          message: communityMessages.message,
+          page: communityMessages.page,
+          status: communityMessages.status,
+        })
+        .from(communityMessages)
+        .where(
+          or(
+            ilike(communityMessages.author, pattern),
+            ilike(communityMessages.message, pattern),
+            ilike(communityMessages.page, pattern),
+          ),
+        )
+        .orderBy(desc(communityMessages.createdAt))
+        .limit(perCategoryLimit),
+      db
+        .select({
+          id: contactSubmissions.id,
+          name: contactSubmissions.name,
+          email: contactSubmissions.email,
+          subject: contactSubmissions.subject,
+          status: contactSubmissions.status,
+        })
+        .from(contactSubmissions)
+        .where(
+          or(
+            ilike(contactSubmissions.name, pattern),
+            ilike(contactSubmissions.email, pattern),
+            ilike(contactSubmissions.subject, pattern),
+            ilike(contactSubmissions.message, pattern),
+          ),
+        )
+        .orderBy(desc(contactSubmissions.createdAt))
+        .limit(perCategoryLimit),
+      db
+        .select({
+          id: mediaFiles.id,
+          name: mediaFiles.name,
+          folder: mediaFiles.folder,
+          mediaType: mediaFiles.mediaType,
+          sizeFormatted: mediaFiles.sizeFormatted,
+        })
+        .from(mediaFiles)
+        .where(
+          or(
+            ilike(mediaFiles.name, pattern),
+            ilike(mediaFiles.folder, pattern),
+            ilike(mediaFiles.mediaType, pattern),
+          ),
+        )
+        .orderBy(desc(mediaFiles.createdAt))
+        .limit(perCategoryLimit),
+      db
+        .select({
+          id: elections.id,
+          title: elections.title,
+          isActive: elections.isActive,
+        })
+        .from(elections)
+        .where(or(ilike(elections.title, pattern), ilike(elections.description, pattern)))
+        .orderBy(desc(elections.startDate))
+        .limit(perCategoryLimit),
+      db
+        .select({
+          id: candidates.id,
+          fullName: candidates.fullName,
+          department: candidates.department,
+          positionTitle: positions.title,
+          electionId: positions.electionId,
+        })
+        .from(candidates)
+        .innerJoin(positions, eq(candidates.positionId, positions.id))
+        .where(
+          or(
+            ilike(candidates.fullName, pattern),
+            ilike(candidates.department, pattern),
+            ilike(positions.title, pattern),
+          ),
+        )
+        .limit(perCategoryLimit),
+    ]);
+
+    const groups: AdminSearchGroup[] = [];
+
+    if (matchedEvents.length > 0) {
+      groups.push({
+        category: 'events',
+        label: 'Events',
+        icon: 'ri-calendar-event-line',
+        items: matchedEvents.map((ev) => ({
+          id: ev.id,
+          category: 'events',
+          title: ev.title,
+          subtitle: [ev.category, ev.venue, ev.startDate].filter(Boolean).join(' · '),
+          status: ev.status,
+          icon: 'ri-calendar-event-line',
+          route: '/admin/events',
+          queryParams: { q: ev.title, openId: ev.id },
+        })),
+      });
+    }
+
+    if (matchedStories.length > 0) {
+      groups.push({
+        category: 'stories',
+        label: 'Stories',
+        icon: 'ri-article-line',
+        items: matchedStories.map((st) => ({
+          id: st.id,
+          category: 'stories',
+          title: st.title,
+          subtitle: [st.category, st.author].filter(Boolean).join(' · '),
+          status: st.status,
+          icon: 'ri-article-line',
+          route: '/admin/stories',
+          queryParams: { q: st.title, openId: st.id },
+        })),
+      });
+    }
+
+    if (matchedUsers.length > 0) {
+      groups.push({
+        category: 'users',
+        label: 'Users & Alumni',
+        icon: 'ri-group-line',
+        items: matchedUsers.map((u) => ({
+          id: u.id,
+          category: 'users',
+          title: u.fullName || u.email,
+          subtitle: [u.email, u.graduationYear ? `Class of ${u.graduationYear}` : '', u.department]
+            .filter(Boolean)
+            .join(' · '),
+          status: u.status,
+          icon: 'ri-user-line',
+          route: '/admin/users',
+          queryParams: { q: u.email || u.fullName || '' },
+        })),
+      });
+    }
+
+    if (matchedAnnouncements.length > 0) {
+      groups.push({
+        category: 'announcements',
+        label: 'Announcements',
+        icon: 'ri-notification-badge-line',
+        items: matchedAnnouncements.map((a) => ({
+          id: a.id,
+          category: 'announcements',
+          title: a.title,
+          subtitle: a.channel ? `Channel: ${a.channel}` : undefined,
+          status: a.status,
+          icon: 'ri-notification-badge-line',
+          route: '/admin/announcements',
+          queryParams: { openId: a.id },
+        })),
+      });
+    }
+
+    if (matchedGallery.length > 0) {
+      groups.push({
+        category: 'gallery',
+        label: 'Gallery',
+        icon: 'ri-image-line',
+        items: matchedGallery.map((g) => ({
+          id: g.id,
+          category: 'gallery',
+          title: g.title,
+          subtitle: `${g.album} (${g.year})`,
+          status: g.mediaType,
+          icon: g.mediaType === 'video' ? 'ri-video-line' : 'ri-image-line',
+          route: '/admin/gallery',
+          queryParams: { q: g.title },
+        })),
+      });
+    }
+
+    if (matchedComments.length > 0) {
+      groups.push({
+        category: 'comments',
+        label: 'Comments & Notes',
+        icon: 'ri-chat-3-line',
+        items: matchedComments.map((c) => {
+          const snippet = c.message.length > 56 ? `${c.message.slice(0, 56)}…` : c.message;
+          return {
+            id: c.id,
+            category: 'comments',
+            title: `${c.author}: ${snippet}`,
+            subtitle: `Page: ${c.page}`,
+            status: c.status,
+            icon: 'ri-chat-3-line',
+            route: '/admin/comments',
+            queryParams: { q: c.author },
+          };
+        }),
+      });
+    }
+
+    if (matchedContacts.length > 0) {
+      groups.push({
+        category: 'contact',
+        label: 'Contact Inquiries',
+        icon: 'ri-mail-line',
+        items: matchedContacts.map((ct) => ({
+          id: ct.id,
+          category: 'contact',
+          title: ct.subject,
+          subtitle: [ct.name, ct.email].filter(Boolean).join(' · '),
+          status: ct.status,
+          icon: 'ri-mail-line',
+          route: '/admin/contact',
+          queryParams: { openId: ct.id },
+        })),
+      });
+    }
+
+    if (matchedMedia.length > 0) {
+      groups.push({
+        category: 'media',
+        label: 'Media Library',
+        icon: 'ri-folder-image-line',
+        items: matchedMedia.map((m) => ({
+          id: m.id,
+          category: 'media',
+          title: m.name,
+          subtitle: [m.folder, m.sizeFormatted].filter(Boolean).join(' · '),
+          status: m.mediaType,
+          icon: m.mediaType === 'video' ? 'ri-film-line' : 'ri-file-image-line',
+          route: '/admin/media',
+          queryParams: { q: m.name, openId: m.id },
+        })),
+      });
+    }
+
+    const votingItems = [
+      ...matchedElections.map((el) => ({
+        id: el.id,
+        category: 'elections' as const,
+        title: el.title,
+        subtitle: 'Election',
+        status: el.isActive ? 'active' : 'inactive',
+        icon: 'ri-survey-line',
+        route: '/admin/voting',
+        queryParams: { q: el.title, electionId: el.id },
+      })),
+      ...matchedCandidates.map((cand) => ({
+        id: cand.id,
+        category: 'elections' as const,
+        title: cand.fullName,
+        subtitle: [cand.positionTitle, cand.department].filter(Boolean).join(' · '),
+        icon: 'ri-user-star-line',
+        route: '/admin/voting',
+        queryParams: { electionId: cand.electionId },
+      })),
+    ].slice(0, perCategoryLimit);
+
+    if (votingItems.length > 0) {
+      groups.push({
+        category: 'elections',
+        label: 'Elections & Candidates',
+        icon: 'ri-survey-line',
+        items: votingItems,
+      });
+    }
+
+    const total = groups.reduce((acc, g) => acc + g.items.length, 0);
+    return { query: trimmed, total, groups };
   }
 
   private formatRelativeTime(date: Date): string {

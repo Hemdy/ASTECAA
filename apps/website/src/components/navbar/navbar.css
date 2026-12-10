@@ -283,15 +283,15 @@
 .nav-signin,
 .nav-cta {
   display: inline-flex;
-  min-height: 56px;
+  min-height: 46px;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding: 0 18px;
+  gap: 10px;
+  padding: 0 20px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-pill, 999px);
   color: var(--nav-forest-dark);
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   font-weight: 700;
   text-decoration: none;
   text-transform: uppercase;
@@ -312,9 +312,9 @@
 }
 
 .nav-cta {
-  min-width: 166px;
+  min-width: 156px;
   padding: 0 24px;
-  background:var(--c-gold-500);;
+  background: var(--c-gold-500);
 }
 
 .nav-cta:hover {
@@ -453,7 +453,7 @@
   flex: 0 0 auto;
   place-items: center;
   border: 0;
-  border-radius: 14px;
+  border-radius: 50%;
   color: var(--nav-forest-dark);
   background: #f7f1e4;
   cursor: pointer;

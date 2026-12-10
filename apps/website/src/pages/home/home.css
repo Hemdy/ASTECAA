@@ -19,7 +19,7 @@ img {
 }
 
 .container {
-  width: min(1180px, calc(100% - 40px));
+  /* width: min(1180px, calc(100% - 40px)); */
   margin-inline: auto;
 }
 
@@ -141,7 +141,7 @@ img {
 
   font-size: clamp(2.5rem,
       5.5vw,
-      5rem);
+      3.5rem);
 
   line-height: 0.98;
   letter-spacing: -0.035em;
@@ -490,10 +490,10 @@ app-countdown span.d-num {
 
   margin-top: 14px;
 
-  padding: 11px 18px;
+  padding: 11px 20px;
 
   border: 0;
-  border-radius: 11px;
+  border-radius: var(--r-pill, 999px);
 
   background:
     linear-gradient(135deg,
@@ -1801,6 +1801,7 @@ app-countdown span.d-num {
   border-top: 3px solid var(--c-gold-500);
   box-shadow: var(--shadow-sm);
   position: relative;
+  cursor: pointer;
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
               box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1),
               border-color 0.3s ease;
@@ -1812,6 +1813,11 @@ app-countdown span.d-num {
     0 16px 36px rgba(58, 42, 32, 0.12),
     0 2px 8px rgba(58, 42, 32, 0.06);
   border-color: var(--c-gold-400);
+}
+
+.org-card:focus-visible {
+  outline: 2px solid var(--c-gold-500);
+  outline-offset: 3px;
 }
 
 .org-photo-wrap {
@@ -2633,99 +2639,28 @@ app-countdown span.d-num {
 }
 
 /* =========================================================
-   GALLERY SKELETON LOADERS
+   HOMEPAGE LOADING SKELETONS
    ========================================================= */
 
-@keyframes skeletonShimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-.skeleton-shimmer {
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    rgba(92, 64, 51, 0.08) 25%,
-    rgba(196, 154, 69, 0.18) 50%,
-    rgba(92, 64, 51, 0.08) 75%
-  );
-  background-size: 200% 100%;
-  animation: skeletonShimmer 1.8s ease-in-out infinite;
-}
-
-.skeleton-mem-card {
-  pointer-events: none;
-}
-
-.skeleton-mem-media {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  background: var(--c-paper-300);
-  border-radius: 18px;
-  overflow: hidden;
-}
-
-.skeleton-year-chip {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 48px;
-  height: 24px;
-  border-radius: 999px;
-  background: rgba(126, 36, 58, 0.25);
-  z-index: 2;
-}
-
-.skeleton-mem-overlay {
-  position: absolute;
-  bottom: 16px;
-  left: 16px;
-  right: 16px;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.skeleton-shimmer-line {
-  height: 12px;
-  border-radius: 4px;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.25) 25%,
-    rgba(255, 255, 255, 0.45) 50%,
-    rgba(255, 255, 255, 0.25) 75%
-  );
-  background-size: 200% 100%;
-  animation: skeletonShimmer 1.8s ease-in-out infinite;
-}
-
-/* =========================================================
-   HERO CONTENT SKELETON
-   ========================================================= */
+/* ---------- Hero Content Skeleton ---------- */
 
 .hero-skeleton-wrap {
   display: flex;
   flex-direction: column;
-  gap: 16px;
   width: 100%;
-  max-width: 640px;
+  max-width: 780px;
 }
 
 .hero-sk-eyebrow {
   width: 150px;
-  height: 24px;
+  height: 14px;
+  border-radius: var(--r-sm);
+  margin-bottom: clamp(14px, 2vw, 22px);
   background: linear-gradient(
     90deg,
-    rgba(196, 154, 69, 0.2) 0%,
-    rgba(246, 235, 201, 0.45) 50%,
-    rgba(196, 154, 69, 0.2) 100%
+    rgba(196, 154, 69, 0.22) 0%,
+    rgba(246, 235, 201, 0.48) 50%,
+    rgba(196, 154, 69, 0.22) 100%
   );
   background-size: 200% 100%;
 }
@@ -2733,18 +2668,18 @@ app-countdown span.d-num {
 .hero-sk-title-wrap {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin: 4px 0 8px;
+  gap: 10px;
+  margin: 0 0 clamp(18px, 2.5vw, 26px);
 }
 
 .hero-sk-title-line {
-  height: clamp(38px, 5.5vw, 56px);
+  height: clamp(36px, 4.8vw, 54px);
   border-radius: var(--r-md);
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.15) 0%,
-    rgba(255, 255, 255, 0.35) 50%,
-    rgba(255, 255, 255, 0.15) 100%
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.32) 50%,
+    rgba(255, 255, 255, 0.14) 100%
   );
   background-size: 200% 100%;
 }
@@ -2754,97 +2689,455 @@ app-countdown span.d-num {
 }
 
 .hero-sk-title-line.line-2 {
-  width: 65%;
+  width: 64%;
 }
 
 .hero-sk-lede-wrap {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-bottom: 12px;
-  max-width: 580px;
+  max-width: 58ch;
+  margin-bottom: clamp(24px, 3vw, 34px);
 }
 
 .hero-sk-text {
-  height: 18px !important;
+  height: 16px;
+  margin: 0;
   background: linear-gradient(
     90deg,
     rgba(248, 243, 232, 0.12) 0%,
     rgba(248, 243, 232, 0.28) 50%,
     rgba(248, 243, 232, 0.12) 100%
-  ) !important;
-  background-size: 200% 100% !important;
+  );
+  background-size: 200% 100%;
 }
 
 .hero-sk-actions {
   display: flex;
-  gap: 14px;
   flex-wrap: wrap;
-  margin-top: 8px;
+  gap: 12px;
 }
 
 .hero-sk-btn {
-  width: 175px;
+  width: 196px;
   height: 48px;
   border-radius: var(--r-pill);
   background: linear-gradient(
     90deg,
     rgba(196, 154, 69, 0.3) 0%,
-    rgba(246, 235, 201, 0.55) 50%,
+    rgba(246, 235, 201, 0.52) 50%,
     rgba(196, 154, 69, 0.3) 100%
   );
   background-size: 200% 100%;
 }
 
 .hero-sk-btn.outline {
+  width: 184px;
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0.12) 0%,
-    rgba(255, 255, 255, 0.25) 50%,
+    rgba(255, 255, 255, 0.24) 50%,
     rgba(255, 255, 255, 0.12) 100%
   );
   background-size: 200% 100%;
 }
 
-.skeleton-shimmer-line.w-40 {
-  width: 40%;
-}
+/* ---------- Hero Featured Card Skeleton ---------- */
 
-.skeleton-shimmer-line.w-75 {
-  width: 75%;
-}
-
-.skeleton-film-frame {
+.hero-sk-card {
   pointer-events: none;
 }
 
-.skeleton-film-photo {
-  width: 100%;
-  height: clamp(140px, 17vw, 160px);
-  border-radius: 2px;
-  border: 5px solid #fdfaf3;
-  box-shadow: var(--shadow-sm);
-  background: linear-gradient(
-    90deg,
-    #3b2d23 25%,
-    #4a392d 50%,
-    #3b2d23 75%
-  );
-  background-size: 200% 100%;
-  animation: skeletonShimmer 1.8s ease-in-out infinite;
+.hero-sk-card:hover {
+  transform: none;
 }
 
-.skeleton-film-caption {
+.hero-sk-tag {
+  width: 118px;
+  height: 26px;
+  border-radius: 999px;
+}
+
+.hero-sk-date {
+  width: 72px;
+  height: 24px;
+  border-radius: 999px;
+}
+
+.hero-sk-card-img {
+  width: 100%;
+  height: 250px;
+  border-radius: 10px;
+}
+
+.hero-sk-card-title {
+  width: 82%;
+  height: 26px;
+  margin: 0 0 10px;
+}
+
+.hero-sk-card-sub {
+  height: 14px;
+  margin: 0 0 6px;
+}
+
+.hero-sk-card-sub-last {
+  height: 14px;
+  margin: 0 0 17px;
+}
+
+.hero-sk-meta-chip {
+  height: 36px;
+  border-radius: 10px;
+}
+
+.hero-sk-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.hero-sk-cd-unit {
+  width: 56px;
+  height: 58px;
+  border-radius: var(--r-sm);
+}
+
+.hero-sk-cta {
+  width: 100%;
+  height: 48px;
+  margin-top: 14px;
+  border-radius: var(--r-pill, 999px);
+}
+
+/* ---------- Featured Event Section Skeleton ---------- */
+
+.featured-sk-media {
+  width: 100%;
+  height: clamp(360px, 48vw, 600px);
+  border-radius: clamp(14px, 2vw, 24px);
+}
+
+.featured-sk-seal {
+  border-radius: 50%;
+  background: var(--c-paper-200);
+  border: 2px solid rgba(196, 154, 69, 0.3);
+}
+
+.featured-sk-eyebrow {
+  width: 132px;
+  height: 13px;
+  border-radius: var(--r-sm);
+  margin-bottom: 12px;
+}
+
+.featured-sk-title {
+  width: 86%;
+  height: clamp(30px, 3.8vw, 44px);
+  margin: 0 0 8px;
+}
+
+.featured-sk-title-2 {
+  width: 58%;
+  height: clamp(30px, 3.8vw, 44px);
+  margin: 0 0 16px;
+}
+
+.featured-sk-line {
+  height: 15px;
+  margin: 0 0 8px;
+}
+
+.featured-sk-line-last {
+  height: 15px;
+  margin: 0;
+}
+
+.featured-sk-stat-num {
+  height: 22px;
+  margin: 0 0 6px;
+}
+
+.featured-sk-stat-lbl {
+  height: 11px;
+  margin: 0;
+}
+
+.featured-sk-btn-primary {
+  width: 185px;
+  height: 48px;
+  border-radius: var(--r-pill);
+}
+
+.featured-sk-btn-ghost {
+  width: 110px;
+  height: 48px;
+  border-radius: var(--r-pill);
+}
+
+/* ---------- Latest Memories Skeleton ---------- */
+
+.mem-sk-card {
+  pointer-events: none;
+}
+
+.mem-sk-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+.mem-sk-year {
+  width: 54px;
+  height: 28px;
+  border: none;
+  background: linear-gradient(
+    90deg,
+    rgba(126, 36, 58, 0.18) 0%,
+    rgba(126, 36, 58, 0.32) 50%,
+    rgba(126, 36, 58, 0.18) 100%
+  );
+  background-size: 200% 100%;
+}
+
+.mem-sk-content {
+  pointer-events: none;
+}
+
+.mem-sk-label {
+  display: block;
+  width: 42%;
   height: 10px;
-  width: 60%;
-  margin: 10px auto 0;
   border-radius: 4px;
   background: linear-gradient(
     90deg,
-    rgba(224, 192, 120, 0.18) 25%,
-    rgba(224, 192, 120, 0.35) 50%,
-    rgba(224, 192, 120, 0.18) 75%
+    rgba(92, 64, 51, 0.16) 0%,
+    rgba(196, 154, 69, 0.28) 50%,
+    rgba(92, 64, 51, 0.16) 100%
   );
   background-size: 200% 100%;
-  animation: skeletonShimmer 1.8s ease-in-out infinite;
+}
+
+.mem-sk-caption {
+  display: block;
+  width: 82%;
+  height: 15px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    rgba(92, 64, 51, 0.2) 0%,
+    rgba(92, 64, 51, 0.32) 50%,
+    rgba(92, 64, 51, 0.2) 100%
+  );
+  background-size: 200% 100%;
+}
+
+.mem-sk-arrow {
+  background: rgba(92, 64, 51, 0.14);
+  border-color: transparent;
+}
+
+/* ---------- Upcoming Gatherings Skeleton ---------- */
+
+.event-sk-card {
+  pointer-events: none;
+}
+
+.event-sk-media-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+.event-sk-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.event-sk-month {
+  display: block;
+  width: 30px;
+  height: 8px;
+  border-radius: 3px;
+}
+
+.event-sk-day {
+  display: block;
+  width: 24px;
+  height: 20px;
+  border-radius: 4px;
+}
+
+.event-sk-tag {
+  width: 78px;
+  height: 22px;
+}
+
+.event-sk-title {
+  width: 88%;
+  height: 20px;
+  margin: 0;
+}
+
+.event-sk-sub {
+  height: 13px;
+  margin: 0;
+}
+
+.event-sk-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.event-sk-meta-line {
+  height: 12px;
+  margin: 0;
+}
+
+.event-sk-link {
+  width: 88px;
+  height: 12px;
+  margin: 0;
+}
+
+.event-sk-cap {
+  width: 40px;
+  height: 12px;
+  margin: 0;
+}
+
+/* ---------- Timeline Preview Skeleton ---------- */
+
+.tl-sk-year {
+  display: inline-block;
+  width: 36px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.tl-sk-card {
+  pointer-events: none;
+}
+
+.tl-sk-img {
+  width: 100%;
+  height: 100%;
+  min-height: 120px;
+  border-radius: 0;
+}
+
+.tl-sk-title {
+  width: 78%;
+  height: 18px;
+  margin: 0 0 8px;
+}
+
+.tl-sk-line {
+  height: 12px;
+  margin: 0 0 6px;
+}
+
+.tl-sk-line:last-child {
+  margin-bottom: 0;
+}
+
+/* ---------- Alumni Stories Skeleton ---------- */
+
+.msg-sk-card {
+  pointer-events: none;
+}
+
+.msg-sk-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+  flex: 1;
+}
+
+.msg-sk-line {
+  height: 15px;
+  margin: 0;
+}
+
+.msg-sk-avatar {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.msg-sk-author-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.msg-sk-author {
+  height: 14px;
+  margin: 0 0 5px;
+}
+
+.msg-sk-loc {
+  height: 11px;
+  margin: 0;
+}
+
+/* ---------- Responsive Skeleton Adjustments ---------- */
+
+@media (max-width: 700px) {
+  .hero-sk-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+
+  .hero-sk-btn,
+  .hero-sk-btn.outline {
+    width: 100%;
+  }
+
+  .featured-sk-media {
+    height: min(110vw, 460px);
+    border-radius: 16px;
+  }
+
+  .featured-sk-btn-primary,
+  .featured-sk-btn-ghost {
+    width: 100%;
+  }
+
+  .mem-sk-year {
+    width: 44px;
+    height: 24px;
+  }
+
+  .tl-sk-img {
+    min-height: 110px;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-sk-card-img {
+    height: 220px;
+  }
+}
+
+@media (max-width: 540px) {
+  .hero-sk-countdown {
+    gap: 6px;
+  }
+
+  .hero-sk-cd-unit {
+    width: 44px;
+    height: 48px;
+  }
+}
+
+@media (max-width: 420px) {
+  .hero-sk-card-img {
+    height: 205px;
+  }
 }

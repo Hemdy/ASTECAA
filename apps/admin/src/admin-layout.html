@@ -57,7 +57,7 @@
 
   <!-- Main -->
   <div class="adm-main">
-    <header class="adm-topbar">
+    <header class="adm-topbar" [class.search-open]="mobileSearchOpen()">
       <button class="adm-icon-btn adm-menu-btn" (click)="state.toggleMobile()" [attr.aria-label]="state.mobileOpen() ? 'Close navigation menu' : 'Open navigation menu'" [attr.aria-expanded]="state.mobileOpen()">
         <i [class]="state.mobileOpen() ? 'ri-close-line' : 'ri-menu-line'"></i>
       </button>
@@ -72,15 +72,124 @@
         }
       </div>
 
-      <div class="adm-search">
-        <i class="ri-search-line adm-search-ico"></i>
-        <input
-          type="search"
-          placeholder="Search events, users, stories…  (⌘K)"
-          [ngModel]="state.search()"
-          (ngModelChange)="state.search.set($event)"
-        />
+      <div class="adm-search" #searchWrap (click)="$event.stopPropagation()">
+        <div class="adm-search-input-wrap">
+          <i class="ri-search-line adm-search-ico" aria-hidden="true"></i>
+          <input
+            #searchInputEl
+            type="search"
+            placeholder="Search events, stories, users…  (⌘K)"
+            [ngModel]="state.search()"
+            (ngModelChange)="onSearchChange($event)"
+            (focus)="onSearchFocus()"
+            (keydown)="onSearchKeydown($event)"
+            aria-label="Global admin search"
+            aria-autocomplete="list"
+            [attr.aria-expanded]="searchOpen()"
+          />
+          @if (state.search().trim().length > 0) {
+            <button
+              type="button"
+              class="adm-search-clear"
+              (click)="clearSearch()"
+              aria-label="Clear search"
+              title="Clear"
+            >
+              <i class="ri-close-line"></i>
+            </button>
+          }
+          <button
+            type="button"
+            class="adm-search-mobile-close"
+            (click)="closeSearch()"
+            aria-label="Close search"
+          >
+            <i class="ri-arrow-left-line"></i>
+          </button>
+        </div>
+
+        @if (searchOpen()) {
+          <div class="adm-search-dropdown" role="listbox" aria-label="Search results">
+            @if (searchLoading()) {
+              <div class="adm-search-state">
+                <i class="ri-loader-4-line ri-spin"></i>
+                <span>Searching across admin modules…</span>
+              </div>
+            } @else if (searchError()) {
+              <div class="adm-search-state adm-search-state--error">
+                <i class="ri-error-warning-line"></i>
+                <div class="adm-search-state-copy">
+                  <strong>Search failed</strong>
+                  <span>Not found</span>
+                  <!-- <span>{{ searchError() }}</span> -->
+                </div>
+                <button type="button" class="adm-btn adm-btn-outline adm-btn-sm" (click)="retrySearch()">
+                  Retry
+                </button>
+              </div>
+            } @else if (state.search().trim().length < 2 && searchGroups().length === 0) {
+              <div class="adm-search-state">
+                <i class="ri-search-line"></i>
+                <span>Type at least 2 characters to search events, stories, users, and more.</span>
+              </div>
+            } @else if (searchGroups().length === 0) {
+              <div class="adm-search-state adm-search-state--empty">
+                <i class="ri-search-eye-line"></i>
+                <div class="adm-search-state-copy">
+                  <strong>No results for “{{ state.search().trim() }}”</strong>
+                  <span>Try another keyword for events, stories, alumni, gallery, announcements, or pages.</span>
+                </div>
+              </div>
+            } @else {
+              <div class="adm-search-results">
+                @for (group of searchGroups(); track group.category) {
+                  <div class="adm-search-group">
+                    <div class="adm-search-group-head">
+                      <i [class]="group.icon" aria-hidden="true"></i>
+                      <span>{{ group.label }}</span>
+                      <span class="adm-search-group-count">{{ group.items.length }}</span>
+                    </div>
+                    @for (item of group.items; track item.id) {
+                      <button
+                        type="button"
+                        class="adm-search-item"
+                        [class.active]="isSearchItemActive(item)"
+                        (click)="selectSearchResult(item)"
+                        role="option"
+                        [attr.aria-selected]="isSearchItemActive(item)"
+                      >
+                        <span class="adm-search-item-ico">
+                          <i [class]="item.icon" aria-hidden="true"></i>
+                        </span>
+                        <span class="adm-search-item-body">
+                          <span class="adm-search-item-title">{{ item.title }}</span>
+                          @if (item.subtitle) {
+                            <span class="adm-search-item-sub">{{ item.subtitle }}</span>
+                          }
+                        </span>
+                        @if (item.status) {
+                          <span class="adm-search-item-status">{{ item.status }}</span>
+                        }
+                        <i class="ri-arrow-right-s-line adm-search-item-arrow" aria-hidden="true"></i>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
       </div>
+
+      <button
+        type="button"
+        class="adm-icon-btn adm-search-mobile-btn"
+        (click)="openSearchInput(); $event.stopPropagation()"
+        aria-label="Search admin"
+        title="Search"
+      >
+        <i class="ri-search-line"></i>
+      </button>
 
       <button class="adm-icon-btn" (click)="toggleNotif($event)" aria-label="Notifications">
         <i class="ri-notification-3-line"></i>

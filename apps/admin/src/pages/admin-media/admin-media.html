@@ -90,36 +90,80 @@
 
 <!-- Upload Modal -->
 @if (uploadModal()) {
-  <div class="adm-modal-backdrop" (click)="!uploading() && uploadModal.set(false)">
+  <div class="adm-modal-backdrop" (click)="closeUpload()">
     <div class="adm-modal" (click)="$event.stopPropagation()">
       <div class="adm-modal-head">
         <h3 class="adm-modal-title">Upload File</h3>
-        <button type="button" class="adm-btn adm-btn-ghost adm-btn-icon" (click)="uploadModal.set(false)" [disabled]="uploading()"><i class="ri-close-line"></i></button>
+        <button type="button" class="adm-btn adm-btn-ghost adm-btn-icon" (click)="closeUpload()" [disabled]="uploading()" aria-label="Close"><i class="ri-close-line"></i></button>
       </div>
       <div class="adm-modal-body">
         <input type="file" #mediaFileInput (change)="onFilesSelected($event)" multiple accept="image/*,video/*,application/pdf" style="display: none" />
-        <div class="adm-dropzone" (click)="mediaFileInput.click()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" style="cursor: pointer">
+        <div class="adm-dropzone" (click)="!uploading() && mediaFileInput.click()" (drop)="onDrop($event)" (dragover)="onDragOver($event)" style="cursor: pointer">
           <div class="adm-dropzone-ico"><i class="ri-upload-cloud-2-line"></i></div>
           @if (selectedFiles().length > 0) {
-            <div><strong>{{ selectedFiles().length }} file(s) selected</strong></div>
-            <div style="font-size: 0.8rem; margin-top: 4px; color: var(--ad-text-soft)">Click to change selection</div>
+            <div><strong>{{ selectedFiles().length }} file(s) ready to upload</strong></div>
+            <div style="font-size: 0.8rem; margin-top: 4px; color: var(--ad-text-soft)">Click to replace selection</div>
           } @else {
-            <div><strong>Click or drag & drop files here</strong></div>
-            <div style="font-size: 0.8rem; margin-top: 4px">Supports images, videos, and PDFs up to 50MB</div>
+            <div><strong>Click or drag &amp; drop files here</strong></div>
+            <div style="font-size: 0.8rem; margin-top: 4px">Supports images (up to 3 MB), videos, and PDFs</div>
           }
         </div>
+
+        @if (selectedFiles().length > 0) {
+          <div class="media-queue-head">
+            <span>Selected files</span>
+            <button type="button" class="adm-btn adm-btn-ghost adm-btn-sm" (click)="clearQueuedFiles()" [disabled]="uploading()">
+              Clear all
+            </button>
+          </div>
+          <div class="media-queue-grid">
+            @for (entry of selectedFiles(); track $index) {
+              <div class="media-queue-item">
+                @if (entry.previewUrl) {
+                  <img [src]="entry.previewUrl" [alt]="entry.name" class="media-queue-thumb" />
+                } @else {
+                  <div class="media-queue-thumb media-queue-thumb--doc">
+                    <i class="ri-file-line"></i>
+                  </div>
+                }
+                <div class="media-queue-meta">
+                  <div class="media-queue-name" [title]="entry.name">{{ entry.name }}</div>
+                  <div class="media-queue-size">{{ entry.sizeFormatted }}</div>
+                </div>
+                <button
+                  type="button"
+                  class="adm-btn adm-btn-ghost adm-btn-icon adm-btn-sm"
+                  (click)="removeQueuedFile($index)"
+                  [disabled]="uploading()"
+                  aria-label="Remove selected file"
+                  title="Remove"
+                >
+                  <i class="ri-close-line"></i>
+                </button>
+              </div>
+            }
+          </div>
+        }
+
+        @if (uploadError()) {
+          <div class="media-upload-error" role="alert">
+            <i class="ri-error-warning-line"></i>
+            <span>{{ uploadError() }}</span>
+          </div>
+        }
+
         <div style="margin-top: 16px">
           <div class="adm-field">
             <label class="adm-field-label">Target Folder</label>
-            <select class="adm-select" [ngModel]="uploadFolder()" (ngModelChange)="uploadFolder.set($event)">
+            <select class="adm-select" [ngModel]="uploadFolder()" (ngModelChange)="uploadFolder.set($event)" [disabled]="uploading()">
               @for (f of folders(); track f) { <option [value]="f">{{ f }}</option> }
             </select>
           </div>
         </div>
       </div>
       <div class="adm-modal-foot">
-        <button class="adm-btn adm-btn-outline" (click)="uploadModal.set(false)" [disabled]="uploading()">Cancel</button>
-        <button class="adm-btn adm-btn-primary" (click)="confirmUpload()" [disabled]="uploading() || selectedFiles().length === 0">
+        <button type="button" class="adm-btn adm-btn-outline" (click)="closeUpload()" [disabled]="uploading()">Cancel</button>
+        <button type="button" class="adm-btn adm-btn-primary" (click)="confirmUpload()" [disabled]="uploading() || selectedFiles().length === 0">
           @if (uploading()) {
             <i class="ri-loader-4-line ri-spin"></i> Uploading…
           } @else {

@@ -302,17 +302,48 @@
         }
       } @else {
         @for (o of organizers; track o.id) {
-          <article class="org-card paper" appReveal>
+          <article
+            class="org-card paper"
+            appReveal
+            tabindex="0"
+            role="button"
+            [attr.aria-label]="'View full profile for ' + o.name"
+            (click)="openOrganizer(o)"
+            (keydown.enter)="openOrganizer(o)"
+            (keydown.space)="$event.preventDefault(); openOrganizer(o)"
+          >
             <div class="org-photo-wrap">
               <div class="org-photo">
-                <img [src]="o.photo" [alt]="o.name" class="photo-vintage" (error)="onAvatarImageError($event)" />
+                <img
+                  [src]="o.photo || '/images/empty/avatar-fallback.jpg'"
+                  [alt]="o.name"
+                  class="photo-vintage"
+                  loading="lazy"
+                  decoding="async"
+                  (error)="onAvatarImageError($event)"
+                />
               </div>
-              <span class="org-verified-badge" title="Executive Officer"><i class="ri-shield-check-fill"></i></span>
+              <span class="org-verified-badge" title="Executive Officer">
+                <i class="ri-shield-check-fill" aria-hidden="true"></i>
+              </span>
             </div>
-            <h3 class="org-name">{{ o.name }}</h3>
-            <span class="tag tag-forest org-role-tag">{{ o.role }}</span>
-            <span class="type org-years-tag"><i class="ri-time-line"></i> {{ o.years }} of Service</span>
-            <p class="org-bio">{{ o.bio }}</p>
+
+            <div class="org-card-body">
+              <h3 class="org-name">{{ o.name }}</h3>
+              <div class="org-role-wrap">
+                <span class="tag tag-forest org-role-tag">{{ o.role }}</span>
+              </div>
+              <span class="org-years-tag">
+                <i class="ri-time-line" aria-hidden="true"></i> {{ o.years }} of Service
+              </span>
+              <p class="org-bio">{{ o.bio }}</p>
+            </div>
+
+            <div class="org-card-footer">
+              <span class="org-foot-badge">
+                <i class="ri-medal-line" aria-hidden="true"></i> ASTECAA Executive
+              </span>
+            </div>
           </article>
         }
       }
@@ -343,3 +374,5 @@
     </div>
   </div>
 </section>
+
+<app-organizer-modal [organizer]="selectedOrganizer()" (close)="closeOrganizer()" />

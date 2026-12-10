@@ -64,6 +64,8 @@ export class AdminUsers {
         } else {
           this.statusFilter.set('');
         }
+        const q = params.get('q');
+        this.query.set(q ?? '');
       });
     this.loadUsers();
   }

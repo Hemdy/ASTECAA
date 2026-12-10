@@ -349,4 +349,40 @@ export interface AdminSidebarCounts {
   newContacts: number;
 }
 
+export type AdminSearchCategory =
+  | 'events'
+  | 'stories'
+  | 'users'
+  | 'announcements'
+  | 'gallery'
+  | 'comments'
+  | 'contact'
+  | 'media'
+  | 'elections'
+  | 'pages';
+
+export interface AdminSearchResultItem {
+  id: string;
+  category: AdminSearchCategory;
+  title: string;
+  subtitle?: string;
+  status?: string;
+  icon: string;
+  route: string;
+  queryParams?: Record<string, string>;
+}
+
+export interface AdminSearchGroup {
+  category: AdminSearchCategory;
+  label: string;
+  icon: string;
+  items: AdminSearchResultItem[];
+}
+
+export interface AdminGlobalSearchResponse {
+  query: string;
+  total: number;
+  groups: AdminSearchGroup[];
+}
+
 

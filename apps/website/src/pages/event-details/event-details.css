@@ -277,14 +277,19 @@ background: var(--surface-raised);
   font-size: 0.96rem;
 }
 .comment-like {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-family: var(--font-cinzel);
   font-size: 0.74rem;
   color: var(--c-burgundy-600);
-  padding: 2px 0;
-  transition: color 0.2s var(--ease);
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  transition: color 0.2s var(--ease), background 0.2s var(--ease);
 }
 .comment-like:hover {
   color: var(--c-gold-700);
+  background: rgba(196, 154, 69, 0.12);
 }
 
 /* Sidebar */
@@ -379,10 +384,22 @@ background: var(--surface-raised);
 }
 .registration-close {
   position: absolute;
-  top: 12px;
+  top: 14px;
   right: 16px;
-  font-size: 1.8rem;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(92, 64, 51, 0.08);
+  font-size: 1.5rem;
+  line-height: 1;
   color: var(--c-brown-600);
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+.registration-close:hover {
+  background: var(--c-burgundy-600);
+  color: #fff;
 }
 .registration-form {
   display: grid;

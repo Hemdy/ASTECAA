@@ -1,7 +1,12 @@
 import { Injectable, signal } from '@angular/core';
 import { getAstecApiUrl } from '@astec/config';
 import { applyAuthHeaders, captureAuthHeader } from './token-storage.js';
-import type { AdminActivityItem, AdminSidebarCounts, DashboardStatsItem } from '@astec/types';
+import type {
+  AdminActivityItem,
+  AdminGlobalSearchResponse,
+  AdminSidebarCounts,
+  DashboardStatsItem,
+} from '@astec/types';
 
 @Injectable({ providedIn: 'root' })
 export class DashboardApiService {
@@ -17,6 +22,11 @@ export class DashboardApiService {
   async getRecentActivity(limit = 100): Promise<AdminActivityItem[]> {
     const qs = `?limit=${encodeURIComponent(String(limit))}`;
     return this.request<AdminActivityItem[]>(`/api/admin/v1/dashboard/activity${qs}`);
+  }
+
+  async searchGlobal(query: string): Promise<AdminGlobalSearchResponse> {
+    const qs = `?q=${encodeURIComponent(query.trim())}`;
+    return this.request<AdminGlobalSearchResponse>(`/api/admin/v1/dashboard/search${qs}`);
   }
 
   async getSidebarCounts(): Promise<AdminSidebarCounts> {

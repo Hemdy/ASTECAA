@@ -24,6 +24,7 @@ export class Vote implements OnDestroy {
 
   // Dedicated Manifesto Reader Modal state
   activeManifestoCandidate = signal<{ candidate: Candidate; positionTitle: string; positionId: string } | null>(null);
+  manifestoCompact = signal(false);
 
   // Verification & OTP state
   verificationStep = signal<'details' | 'otp' | 'verified'>('details');
@@ -106,6 +107,7 @@ export class Vote implements OnDestroy {
 
   openManifesto(candidate: Candidate, positionTitle: string, positionId: string, event?: Event): void {
     if (event) event.stopPropagation();
+    this.manifestoCompact.set(false);
     this.activeManifestoCandidate.set({ candidate, positionTitle, positionId });
     if (typeof document !== 'undefined') {
       document.body.style.overflow = 'hidden';
@@ -114,8 +116,22 @@ export class Vote implements OnDestroy {
 
   closeManifesto(): void {
     this.activeManifestoCandidate.set(null);
+    this.manifestoCompact.set(false);
     if (typeof document !== 'undefined') {
       document.body.style.overflow = '';
+    }
+  }
+
+  onManifestoScroll(event: Event): void {
+    const scrollEl = event.target as HTMLElement | null;
+    if (!scrollEl) return;
+    const heroEl = scrollEl.querySelector<HTMLElement>('.manifesto-hero');
+    const trigger = heroEl ? Math.max(110, heroEl.offsetHeight - 52) : 180;
+    const shouldCompact = this.manifestoCompact()
+      ? scrollEl.scrollTop > Math.max(40, trigger - 16)
+      : scrollEl.scrollTop >= trigger;
+    if (shouldCompact !== this.manifestoCompact()) {
+      this.manifestoCompact.set(shouldCompact);
     }
   }
 

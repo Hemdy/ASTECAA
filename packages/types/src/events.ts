@@ -33,5 +33,5 @@ export interface CmsEvent {
   featured: boolean;
 }
 
-export type PublicEvent = Omit<CmsEvent, 'status'>;
+export type PublicEvent = Omit<CmsEvent, 'status'> & { uuid?: string };
 export type EventInput = Omit<CmsEvent, 'id' | 'slug' | 'registered'>;

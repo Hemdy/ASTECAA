@@ -213,26 +213,22 @@
         <label class="adm-field-label">End date (optional)</label>
         <input class="adm-input" type="date" [(ngModel)]="form.endDate" />
       </div>
-      <div class="adm-field">
-        <label class="adm-field-label">Poster image (URL or upload)</label>
-        <div style="display: flex; gap: 8px">
-          <input class="adm-input" [(ngModel)]="form.poster" placeholder="/images/event.jpg" style="flex: 1" />
-          <input type="file" #eventPosterInput (change)="onPosterSelected($event)" accept="image/*" style="display: none" />
-          <button type="button" class="adm-btn adm-btn-outline" (click)="eventPosterInput.click()" title="Upload from computer">
-            <i class="ri-upload-cloud-2-line"></i>
-          </button>
-        </div>
-      </div>
-      <div class="adm-field">
-        <label class="adm-field-label">Banner image (URL or upload)</label>
-        <div style="display: flex; gap: 8px">
-          <input class="adm-input" [(ngModel)]="form.banner" placeholder="/images/event.jpg" style="flex: 1" />
-          <input type="file" #eventBannerInput (change)="onBannerSelected($event)" accept="image/*" style="display: none" />
-          <button type="button" class="adm-btn adm-btn-outline" (click)="eventBannerInput.click()" title="Upload from computer">
-            <i class="ri-upload-cloud-2-line"></i>
-          </button>
-        </div>
-      </div>
+      <app-adm-image-upload
+        label="Poster image"
+        [(value)]="form.poster"
+        folder="events"
+        aspect="portrait"
+        placeholder="/images/event.jpg"
+        successMessage="Poster uploaded to R2."
+      />
+      <app-adm-image-upload
+        label="Banner image"
+        [(value)]="form.banner"
+        folder="events"
+        aspect="landscape"
+        placeholder="/images/event.jpg"
+        successMessage="Banner uploaded to R2."
+      />
       <div class="adm-field">
         <label class="adm-field-label">Gallery image URLs (one per line)</label>
         <textarea class="adm-textarea" [(ngModel)]="form.galleryText"></textarea>
@@ -253,9 +249,15 @@
         <label class="adm-field-label">Organizer role</label>
         <input class="adm-input" [(ngModel)]="form.organizerRole" />
       </div>
-      <div class="adm-field" style="grid-column: 1 / -1">
-        <label class="adm-field-label">Organizer photo URL</label>
-        <input class="adm-input" [(ngModel)]="form.organizerPhoto" />
+      <div style="grid-column: 1 / -1">
+        <app-adm-image-upload
+          label="Organizer photo"
+          [(value)]="form.organizerPhoto"
+          folder="events"
+          aspect="avatar"
+          placeholder="https://… or /images/…"
+          successMessage="Organizer photo uploaded."
+        />
       </div>
       <div class="adm-toggle-row" style="grid-column: 1 / -1; border: none; padding: 0">
         <div class="adm-toggle-row-text">

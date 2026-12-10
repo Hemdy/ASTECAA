@@ -1,4 +1,5 @@
 import { Component, signal, computed, inject, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AdmModal } from '../../components/adm-modal/adm-modal';
 import { ToastService } from '@astec/ui';
@@ -39,6 +40,7 @@ export interface AdminCommentView {
   templateUrl: './admin-comments.html',
 })
 export class AdminComments implements OnInit {
+  private route = inject(ActivatedRoute);
   private cmsApi = inject(CmsApiService);
   private auth = inject(AdminAuthService);
   private toast = inject(ToastService);
@@ -79,6 +81,14 @@ export class AdminComments implements OnInit {
 
   ngOnInit() {
     void this.loadComments();
+    this.route.queryParams.subscribe((params) => {
+      if (typeof params['q'] === 'string') {
+        this.query.set(params['q']);
+        if (params['q']) {
+          this.tab.set('all');
+        }
+      }
+    });
   }
 
   async loadComments() {

@@ -527,13 +527,14 @@
   font-weight: 600;
   color: var(--c-brown-600);
   cursor: pointer;
-  padding: 4px 6px;
-  border-radius: var(--r-sm);
-  transition: color 0.2s;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  transition: color 0.2s, background 0.2s;
 }
 .replies-toggle-btn:hover,
 .replies-toggle-btn.active {
   color: var(--c-gold-700);
+  background: rgba(196, 154, 69, 0.12);
 }
 
 .replies-drawer {

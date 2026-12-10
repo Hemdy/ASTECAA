@@ -4,8 +4,10 @@ import { DecimalPipe } from '@angular/common';
 import { RevealDirective } from '../../reveal.directive';
 import { Countdown } from '../../components/countdown/countdown';
 import { AnnouncementsBar } from '../../components/announcements-bar/announcements-bar';
-import { ORGANIZERS } from '../../data';
+import { OrganizerModal } from '../../components/organizer-modal/organizer-modal';
+import { ORGANIZERS, Organizer } from '../../data';
 import { UiState } from '../../ui-state';
+import { getAstecApiUrl } from '@astec/config';
 import { EventsApiService, CmsApiService } from '@astec/api-client';
 import type {
   PublicEvent,
@@ -19,7 +21,7 @@ import type {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterLink, RevealDirective, Countdown, AnnouncementsBar, DecimalPipe],
+  imports: [RouterLink, RevealDirective, Countdown, AnnouncementsBar, OrganizerModal, DecimalPipe],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
@@ -35,19 +37,37 @@ export class Home implements OnInit {
     const list = this.events();
     const featId = this.homepage()?.featured?.eventId;
     if (featId) {
-      const match = list.find((e) => e.id === featId);
+      const match = list.find((e) => e.id === featId || e.slug === featId || e.uuid === featId);
       if (match) return match;
     }
     return list.find((event) => event.featured) ?? list[0] ?? null;
   });
 
   featuredBanner = computed(() => {
-    return this.homepage()?.hero?.bgImage || this.featured()?.banner || '/images/empty/image-fallback.jpg';
+    return (
+      this.resolveEventImage(this.homepage()?.hero?.bgImage) ||
+      this.resolveEventImage(this.featured()?.banner) ||
+      this.resolveEventImage(this.featured()?.poster) ||
+      '/images/empty/image-fallback.jpg'
+    );
+  });
+
+  featuredCardImage = computed(() => {
+    const ev = this.featured();
+    return (
+      this.resolveEventImage(ev?.poster) ||
+      this.resolveEventImage(ev?.banner) ||
+      '/images/empty/image-fallback.jpg'
+    );
   });
 
   featuredMediaImage = computed(() => {
     const ev = this.featured();
-    return ev?.banner || ev?.poster || '/images/empty/image-fallback.jpg';
+    return (
+      this.resolveEventImage(ev?.banner) ||
+      this.resolveEventImage(ev?.poster) ||
+      '/images/empty/image-fallback.jpg'
+    );
   });
 
   upcoming = computed(() =>
@@ -67,6 +87,7 @@ export class Home implements OnInit {
   announcements = signal<CmsAnnouncement[]>([]);
 
   organizers = ORGANIZERS;
+  selectedOrganizer = signal<Organizer | null>(null);
   rotations = [-3, 2, -1.5, 3, -2.5, 1.8, -2, 2.5];
 
   ngOnInit() {
@@ -78,6 +99,14 @@ export class Home implements OnInit {
     if (!list || list.length === 0) return true;
     const item = list.find((s) => s.id === id);
     return item ? item.enabled !== false : true;
+  }
+
+  openOrganizer(organizer: Organizer): void {
+    this.selectedOrganizer.set(organizer);
+  }
+
+  closeOrganizer(): void {
+    this.selectedOrganizer.set(null);
   }
 
   private async loadAll(): Promise<void> {
@@ -134,13 +163,44 @@ export class Home implements OnInit {
     return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   }
 
+  resolveEventImage(url?: string | null): string {
+    const trimmed = url?.trim();
+    if (!trimmed) return '';
+    if (trimmed.startsWith('/api/v1/media/file/') || trimmed.startsWith('/uploads/')) {
+      return `${getAstecApiUrl()}${trimmed}`;
+    }
+    if (
+      !trimmed.startsWith('/') &&
+      !trimmed.startsWith('http://') &&
+      !trimmed.startsWith('https://') &&
+      !trimmed.startsWith('data:')
+    ) {
+      return `/${trimmed}`;
+    }
+    return trimmed;
+  }
+
+  onEventImageError(event: Event, ev: PublicEvent, primary: 'banner' | 'poster'): void {
+    const img = event.target as HTMLImageElement;
+    const secondary = this.resolveEventImage(primary === 'banner' ? ev.poster : ev.banner);
+    if (secondary && img.getAttribute('src') !== secondary && img.src !== secondary) {
+      img.src = secondary;
+      return;
+    }
+    this.onImageError(event);
+  }
+
   onAvatarImageError(event: Event): void {
     const img = event.target as HTMLImageElement;
-    img.src = '/images/empty/avatar-fallback.jpg';
+    if (!img.src.endsWith('/images/empty/avatar-fallback.jpg')) {
+      img.src = '/images/empty/avatar-fallback.jpg';
+    }
   }
 
   onImageError(event: Event): void {
     const img = event.target as HTMLImageElement;
-    img.src = '/images/empty/image-fallback.jpg';
+    if (!img.src.endsWith('/images/empty/image-fallback.jpg')) {
+      img.src = '/images/empty/image-fallback.jpg';
+    }
   }
 }

@@ -1,5 +1,6 @@
 import { Component, signal, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { AdmImageUpload } from '../../components/adm-image-upload/adm-image-upload';
 import { ToastService } from '@astec/ui';
 import { CmsApiService, EventsApiService } from '@astec/api-client';
 import type { CmsHomepageSettings, CmsEvent } from '@astec/types';
@@ -14,7 +15,7 @@ interface HomeSection {
 @Component({
   selector: 'app-admin-homepage',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, AdmImageUpload],
   templateUrl: './admin-homepage.html',
 })
 export class AdminHomepage implements OnInit {
@@ -130,25 +131,6 @@ export class AdminHomepage implements OnInit {
     this.featured.stories = this.featured.stories.includes(s)
       ? this.featured.stories.filter((x) => x !== s)
       : [...this.featured.stories, s];
-  }
-
-  async onHeroBgSelected(event: Event) {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files[0]) {
-      const file = input.files[0];
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const base64 = e.target?.result as string;
-          const media = await this.cmsApi.adminUploadMedia(base64, file.name, file.type, 'homepage');
-          this.hero.bgImage = media.url;
-          this.toast.show('Hero background uploaded.');
-        } catch (err: any) {
-          this.toast.show(err.message || 'Upload failed');
-        }
-      };
-      reader.readAsDataURL(file);
-    }
   }
 
   async saveAll() {

@@ -227,9 +227,15 @@
         <label class="adm-field-label">Full Name</label>
         <input class="adm-input" [(ngModel)]="candidateForm.full_name" placeholder="Candidate's full name" />
       </div>
-      <div class="adm-field" style="grid-column: 1 / -1">
-        <label class="adm-field-label">Photo URL</label>
-        <input class="adm-input" [(ngModel)]="candidateForm.photo_url" placeholder="https://… or /images/…" />
+      <div style="grid-column: 1 / -1">
+        <app-adm-image-upload
+          label="Candidate photo"
+          [(value)]="candidateForm.photo_url"
+          folder="candidates"
+          aspect="avatar"
+          placeholder="https://… or /images/…"
+          successMessage="Candidate photo uploaded."
+        />
       </div>
       <div class="adm-field">
         <label class="adm-field-label">Graduation Year</label>

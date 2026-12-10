@@ -21,6 +21,7 @@ export class AdminAnnouncements implements OnInit {
   loading = signal(false);
   showModal = signal(false);
   editing = signal(false);
+  private pendingOpenId: string | null = null;
 
   form: Partial<CmsAnnouncement> = {
     title: '',
@@ -37,6 +38,15 @@ export class AdminAnnouncements implements OnInit {
       if (params['action'] === 'new') {
         this.openCreate();
       }
+      const openId = typeof params['openId'] === 'string' ? params['openId'] : null;
+      this.pendingOpenId = openId;
+      if (openId) {
+        const match = this.items().find((a) => a.id === openId);
+        if (match) {
+          this.edit(match);
+          this.pendingOpenId = null;
+        }
+      }
     });
   }
 
@@ -45,6 +55,13 @@ export class AdminAnnouncements implements OnInit {
     try {
       const list = await this.cmsApi.adminListAnnouncements();
       this.items.set(list);
+      if (this.pendingOpenId) {
+        const match = list.find((a) => a.id === this.pendingOpenId);
+        if (match) {
+          this.edit(match);
+        }
+        this.pendingOpenId = null;
+      }
     } catch (err: any) {
       this.toast.show(err.message || 'Failed to load announcements');
     } finally {

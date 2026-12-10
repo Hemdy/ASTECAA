@@ -1,12 +1,13 @@
 import { Component, signal, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { RevealDirective } from '../../reveal.directive';
-import { ABOUT_MILESTONES, ORGANIZERS, MEMORIES } from '../../data';
+import { OrganizerModal } from '../../components/organizer-modal/organizer-modal';
+import { ABOUT_MILESTONES, ORGANIZERS, MEMORIES, Organizer } from '../../data';
 
 @Component({
   selector: 'app-about',
   standalone: true,
-  imports: [RouterLink, RevealDirective],
+  imports: [RouterLink, RevealDirective, OrganizerModal],
   templateUrl: './about.html',
   styleUrl: './about.css',
 })
@@ -14,6 +15,7 @@ export class About {
   loading = signal(false);
   milestones = ABOUT_MILESTONES;
   organizers = ORGANIZERS;
+  selectedOrganizer = signal<Organizer | null>(null);
   heritagePhoto = MEMORIES[7].image;
 
   selectedEra = signal<'all' | 'early' | 'growth' | 'modern'>('all');
@@ -28,6 +30,14 @@ export class About {
 
   setEra(era: 'all' | 'early' | 'growth' | 'modern'): void {
     this.selectedEra.set(era);
+  }
+
+  openOrganizer(organizer: Organizer): void {
+    this.selectedOrganizer.set(organizer);
+  }
+
+  closeOrganizer(): void {
+    this.selectedOrganizer.set(null);
   }
 
   onAvatarImageError(event: Event): void {

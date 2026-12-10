@@ -1,19 +1,23 @@
 import { Component, signal, computed, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AdmModal } from '../../components/adm-modal/adm-modal';
 import { AdmConfirm } from '../../components/adm-confirm/adm-confirm';
+import { AdmImageUpload } from '../../components/adm-image-upload/adm-image-upload';
 import { ToastService } from '@astec/ui';
 import { VotingService, Election, Position, Candidate } from '@astec/api-client';
 
 @Component({
   selector: 'app-admin-voting',
   standalone: true,
-  imports: [FormsModule, AdmModal, AdmConfirm],
+  imports: [FormsModule, AdmModal, AdmConfirm, AdmImageUpload],
   templateUrl: './admin-voting.html',
 })
 export class AdminVoting {
+  private route = inject(ActivatedRoute);
   private toast = inject(ToastService);
   private voting = inject(VotingService);
+  private pendingElectionId: string | null = null;
 
   elections = signal<Election[]>([]);
   loading = signal(true);
@@ -46,14 +50,38 @@ export class AdminVoting {
   });
 
   constructor() {
-    this.load();
+    void this.load();
+    this.route.queryParams.subscribe((params) => {
+      if (typeof params['q'] === 'string') {
+        this.query.set(params['q']);
+      }
+      const electionId = typeof params['electionId'] === 'string' ? params['electionId'] : null;
+      this.pendingElectionId = electionId;
+      if (electionId) {
+        const match = this.elections().find((e) => e.id === electionId);
+        if (match) {
+          void this.selectElection(match);
+          this.pendingElectionId = null;
+        }
+      } else if (typeof params['q'] === 'string' && params['q']) {
+        this.backToList();
+      }
+    });
   }
 
   async load() {
     this.loading.set(true);
     try {
       await this.voting.loadElections();
-      this.elections.set(this.voting.elections());
+      const list = this.voting.elections();
+      this.elections.set(list);
+      if (this.pendingElectionId) {
+        const match = list.find((e) => e.id === this.pendingElectionId);
+        if (match) {
+          void this.selectElection(match);
+        }
+        this.pendingElectionId = null;
+      }
     } catch (err: any) {
       this.toast.show(err.message || 'Failed to load elections');
     }

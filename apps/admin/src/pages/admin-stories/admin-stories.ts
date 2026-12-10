@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { AdmModal } from '../../components/adm-modal/adm-modal';
 import { AdmConfirm } from '../../components/adm-confirm/adm-confirm';
+import { AdmImageUpload } from '../../components/adm-image-upload/adm-image-upload';
 import { ToastService } from '@astec/ui';
 import { CmsApiService } from '@astec/api-client';
 import type { CmsStory } from '@astec/types';
@@ -11,7 +12,7 @@ import type { CmsStory } from '@astec/types';
 @Component({
   selector: 'app-admin-stories',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, AdmModal, AdmConfirm],
+  imports: [FormsModule, DecimalPipe, AdmModal, AdmConfirm, AdmImageUpload],
   templateUrl: './admin-stories.html',
 })
 export class AdminStories implements OnInit {
@@ -27,6 +28,7 @@ export class AdminStories implements OnInit {
   showModal = signal(false);
   editing = signal(false);
   deleteTarget = signal<CmsStory | null>(null);
+  private pendingOpenId: string | null = null;
 
   selected = signal<string[]>([]);
   allSelected = computed(() => {
@@ -102,6 +104,21 @@ export class AdminStories implements OnInit {
       if (params['action'] === 'new') {
         this.openCreate();
       }
+      if (typeof params['q'] === 'string') {
+        this.query.set(params['q']);
+        if (params['q']) {
+          this.tab.set('all');
+        }
+      }
+      const openId = typeof params['openId'] === 'string' ? params['openId'] : null;
+      this.pendingOpenId = openId;
+      if (openId) {
+        const match = this.stories().find((s) => s.id === openId);
+        if (match) {
+          this.openEdit(match);
+          this.pendingOpenId = null;
+        }
+      }
     });
   }
 
@@ -110,6 +127,13 @@ export class AdminStories implements OnInit {
     try {
       const data = await this.cmsApi.adminListStories();
       this.stories.set(data);
+      if (this.pendingOpenId) {
+        const match = data.find((s) => s.id === this.pendingOpenId);
+        if (match) {
+          this.openEdit(match);
+        }
+        this.pendingOpenId = null;
+      }
     } catch (err: any) {
       this.toast.show(err.message || 'Failed to load stories');
     } finally {
@@ -208,25 +232,6 @@ export class AdminStories implements OnInit {
       await this.loadStories();
     } catch (err: any) {
       this.toast.show(err.message || 'Failed to delete story');
-    }
-  }
-
-  async onCoverSelected(event: Event) {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files[0]) {
-      const file = input.files[0];
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const base64 = e.target?.result as string;
-          const media = await this.cmsApi.adminUploadMedia(base64, file.name, file.type, 'stories');
-          this.form.cover = media.url;
-          this.toast.show('Story cover uploaded.');
-        } catch (err: any) {
-          this.toast.show(err.message || 'Failed to upload cover');
-        }
-      };
-      reader.readAsDataURL(file);
     }
   }
 

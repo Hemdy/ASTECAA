@@ -372,27 +372,39 @@
 <!-- ============ DEDICATED MANIFESTO MODAL READER ============ -->
 @if (activeManifestoCandidate(); as item) {
   <div class="manifesto-overlay" (click)="closeManifesto()" role="dialog" aria-modal="true" aria-label="Candidate Manifesto">
-    <div class="manifesto-dialog" (click)="$event.stopPropagation()">
+    <div
+      class="manifesto-dialog"
+      [class.is-compact]="manifestoCompact()"
+      (click)="$event.stopPropagation()"
+    >
       <div class="manifesto-top-bar">
-        <div class="manifesto-candidate-header">
-          <div class="manifesto-avatar">
-            @if (item.candidate.photo_url) {
-              <img
-                [src]="item.candidate.photo_url"
-                [alt]="item.candidate.full_name"
-                (error)="onCandidatePhotoError($event)"
-              />
-            } @else {
-              <span>{{ item.candidate.full_name.charAt(0) }}</span>
-            }
-          </div>
-          <div class="manifesto-header-text">
+        <div class="manifesto-bar-slot">
+          <div class="manifesto-bar-intro" [attr.aria-hidden]="manifestoCompact()">
             <span class="manifesto-position-tag"><i class="ri-award-line"></i> Contesting for {{ item.positionTitle }}</span>
-            <h3 class="manifesto-candidate-name">{{ item.candidate.full_name }}</h3>
-            <span class="manifesto-meta-pill">
-              @if (item.candidate.graduation_year) { Class of {{ item.candidate.graduation_year }} }
-              @if (item.candidate.department) { · {{ item.candidate.department }} }
-            </span>
+          </div>
+
+          <div class="manifesto-candidate-header" [attr.aria-hidden]="!manifestoCompact()">
+            <div class="manifesto-avatar">
+              @if (item.candidate.photo_url) {
+                <img
+                  [src]="item.candidate.photo_url"
+                  [alt]="item.candidate.full_name"
+                  (error)="onCandidatePhotoError($event)"
+                />
+              } @else {
+                <span>{{ item.candidate.full_name.charAt(0) }}</span>
+              }
+            </div>
+            <div class="manifesto-header-text">
+              <span class="manifesto-position-tag"><i class="ri-award-line"></i> Contesting for {{ item.positionTitle }}</span>
+              <h3 class="manifesto-candidate-name">{{ item.candidate.full_name }}</h3>
+              @if (item.candidate.graduation_year || item.candidate.department) {
+                <span class="manifesto-meta-pill">
+                  @if (item.candidate.graduation_year) { Class of {{ item.candidate.graduation_year }} }
+                  @if (item.candidate.department) { · {{ item.candidate.department }} }
+                </span>
+              }
+            </div>
           </div>
         </div>
 
@@ -407,7 +419,31 @@
         </button>
       </div>
 
-      <div class="manifesto-scroll-body">
+      <div class="manifesto-scroll-body" (scroll)="onManifestoScroll($event)">
+        <header class="manifesto-hero">
+          <div class="manifesto-hero-portrait">
+            @if (item.candidate.photo_url) {
+              <img
+                [src]="item.candidate.photo_url"
+                [alt]="item.candidate.full_name"
+                (error)="onCandidatePhotoError($event)"
+              />
+            } @else {
+              <span>{{ item.candidate.full_name.charAt(0) }}</span>
+            }
+          </div>
+          <h2 class="manifesto-hero-name">{{ item.candidate.full_name }}</h2>
+          <span class="manifesto-position-tag manifesto-hero-position">
+            <i class="ri-award-line"></i> Contesting for {{ item.positionTitle }}
+          </span>
+          @if (item.candidate.graduation_year || item.candidate.department) {
+            <span class="manifesto-meta-pill manifesto-hero-meta">
+              @if (item.candidate.graduation_year) { Class of {{ item.candidate.graduation_year }} }
+              @if (item.candidate.department) { · {{ item.candidate.department }} }
+            </span>
+          }
+        </header>
+
         @if (item.candidate.biography) {
           <div class="manifesto-bio-callout">
             <strong class="bio-label"><i class="ri-profile-line"></i> Candidate Background:</strong>
@@ -428,9 +464,9 @@
       </div>
 
       <div class="manifesto-footer">
-        <button type="button" class="btn btn-outline" (click)="closeManifesto()">
+        <!-- <button type="button" class="btn btn-outline" (click)="closeManifesto()">
           Close Manifesto
-        </button>
+        </button> -->
         <button
           type="button"
           class="btn btn-gold btn-vote-manifesto"

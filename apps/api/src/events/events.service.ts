@@ -7,33 +7,35 @@ import type { CmsEvent, EventInput, EventStatus, PublicEvent } from '@astec/type
 import { AppError } from '../core/app-error.js';
 import { DatabaseService } from '../database/database.service.js';
 import { EmailService } from '../email/email.service.js';
+import { StorageService } from '../storage/storage.service.js';
 
 @Injectable()
 export class EventsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly email: EmailService,
+    private readonly storage: StorageService,
   ) {}
 
-  async listPublic(): Promise<PublicEvent[]> {
+  async listPublic(requestOrigin?: string): Promise<PublicEvent[]> {
     const rows = await this.database.db
       .select()
       .from(events)
       .where(eq(events.status, 'published'))
       .orderBy(asc(events.startDate));
-    return rows.map(toPublicEvent);
+    return Promise.all(rows.map((row) => this.normalizeEventMedia(toPublicEvent(row), requestOrigin)));
   }
 
-  async getPublic(slug: string): Promise<PublicEvent | null> {
+  async getPublic(slug: string, requestOrigin?: string): Promise<PublicEvent | null> {
     const [event] = await this.database.db
       .select()
       .from(events)
       .where(and(eq(events.slug, slug), eq(events.status, 'published')))
       .limit(1);
-    return event ? toPublicEvent(event) : null;
+    return event ? this.normalizeEventMedia(toPublicEvent(event), requestOrigin) : null;
   }
 
-  async getUserRegistrations(idOrEmail: string) {
+  async getUserRegistrations(idOrEmail: string, requestOrigin?: string) {
     const db = this.database.db;
     const isId = isUuid(idOrEmail);
     const emailNorm = idOrEmail.trim().toLowerCase();
@@ -64,21 +66,24 @@ export class EventsService {
       .where(condition)
       .orderBy(desc(eventRegistrations.createdAt));
 
-    return rows.map((r) => ({
-      ...r,
-      createdAt: r.createdAt.toISOString(),
-    }));
+    return Promise.all(
+      rows.map(async (r) => ({
+        ...r,
+        eventPoster: await this.storage.normalizeMediaUrl(r.eventPoster, null, requestOrigin),
+        createdAt: r.createdAt.toISOString(),
+      })),
+    );
   }
 
-  async listAdmin(): Promise<CmsEvent[]> {
+  async listAdmin(requestOrigin?: string): Promise<CmsEvent[]> {
     const rows = await this.database.db
       .select()
       .from(events)
       .orderBy(asc(events.startDate));
-    return rows.map(toCmsEvent);
+    return Promise.all(rows.map((row) => this.normalizeEventMedia(toCmsEvent(row), requestOrigin)));
   }
 
-  async create(value: unknown): Promise<CmsEvent> {
+  async create(value: unknown, requestOrigin?: string): Promise<CmsEvent> {
     const input = parseEventInput(value);
     try {
       const [event] = await this.database.db
@@ -89,13 +94,13 @@ export class EventsService {
           publishedAt: input.status === 'published' ? new Date() : null,
         })
         .returning();
-      return toCmsEvent(event);
+      return this.normalizeEventMedia(toCmsEvent(event), requestOrigin);
     } catch (error) {
       throw mapDatabaseError(error);
     }
   }
 
-  async update(id: string, value: unknown): Promise<CmsEvent> {
+  async update(id: string, value: unknown, requestOrigin?: string): Promise<CmsEvent> {
     if (!isUuid(id)) {
       throw new AppError(400, 'Event identifier is invalid.', 'INVALID_EVENT_ID');
     }
@@ -113,7 +118,7 @@ export class EventsService {
       if (!event) {
         throw new AppError(404, 'Event was not found.', 'EVENT_NOT_FOUND');
       }
-      return toCmsEvent(event);
+      return this.normalizeEventMedia(toCmsEvent(event), requestOrigin);
     } catch (error) {
       throw mapDatabaseError(error);
     }
@@ -267,6 +272,28 @@ export class EventsService {
       .where(eq(eventRegistrations.eventId, event.id))
       .orderBy(desc(eventRegistrations.createdAt));
   }
+
+  private async normalizeEventMedia<
+    T extends Pick<CmsEvent, 'poster' | 'banner' | 'gallery' | 'organizerPhoto'>,
+  >(event: T, requestOrigin?: string): Promise<T> {
+    const [poster, banner, organizerPhoto, gallery] = await Promise.all([
+      this.storage.normalizeMediaUrl(event.poster, null, requestOrigin),
+      this.storage.normalizeMediaUrl(event.banner, null, requestOrigin),
+      this.storage.normalizeMediaUrl(event.organizerPhoto, null, requestOrigin),
+      Promise.all(
+        (event.gallery || []).map((url) =>
+          this.storage.normalizeMediaUrl(url, null, requestOrigin),
+        ),
+      ),
+    ]);
+    return {
+      ...event,
+      poster,
+      banner,
+      organizerPhoto,
+      gallery: gallery.filter(Boolean),
+    };
+  }
 }
 
 function parseEventInput(value: unknown): EventInput {
@@ -341,7 +368,7 @@ function toEventStatus(value: string): EventStatus {
 
 function toPublicEvent(event: typeof events.$inferSelect): PublicEvent {
   const { status: _status, ...publicEvent } = toCmsEvent(event);
-  return { ...publicEvent, id: event.slug };
+  return { ...publicEvent, uuid: event.id, id: event.slug };
 }
 
 function slugify(title: string): string {

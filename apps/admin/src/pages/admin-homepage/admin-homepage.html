@@ -44,19 +44,14 @@
           <input class="adm-input" [(ngModel)]="hero.secondaryBtn" />
         </div>
       </div>
-      <div class="adm-field">
-        <label class="adm-field-label">Background Image</label>
-        <input type="file" #heroBgInput (change)="onHeroBgSelected($event)" accept="image/*" style="display: none" />
-        <div class="adm-dropzone" style="padding: 24px; cursor: pointer" (click)="heroBgInput.click()">
-          @if (hero.bgImage) {
-            <img [src]="hero.bgImage" alt="Hero Background" style="max-height: 120px; border-radius: var(--ad-radius-sm); margin-bottom: 8px" />
-            <div><strong>Click to replace image from your computer</strong></div>
-          } @else {
-            <div style="font-size: 1.4rem"><i class="ri-image-line"></i></div>
-            <div style="margin-top: 6px">Click to upload background image from your file system</div>
-          }
-        </div>
-      </div>
+      <app-adm-image-upload
+        label="Background Image"
+        [(value)]="hero.bgImage"
+        folder="homepage"
+        aspect="landscape"
+        placeholder="https://… or /images/…"
+        successMessage="Hero background uploaded."
+      />
     </div>
   </div>
 }

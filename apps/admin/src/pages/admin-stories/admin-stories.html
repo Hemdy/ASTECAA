@@ -168,19 +168,14 @@
           ></div>
         </div>
       </div>
-      <div class="adm-field">
-        <label class="adm-field-label">Featured Cover Image</label>
-        <input type="file" #storyCoverInput (change)="onCoverSelected($event)" accept="image/*" style="display: none" />
-        <div class="adm-dropzone" style="padding: 24px; cursor: pointer" (click)="storyCoverInput.click()">
-          @if (form.cover) {
-            <img [src]="form.cover" alt="Cover" style="max-height: 120px; border-radius: var(--ad-radius-sm); margin-bottom: 8px" />
-            <div style="font-size: 0.85rem">Click to change cover image</div>
-          } @else {
-            <div style="font-size: 1.4rem"><i class="ri-image-line"></i></div>
-            <div style="margin-top: 6px">Click to upload story cover from your computer</div>
-          }
-        </div>
-      </div>
+      <app-adm-image-upload
+        label="Featured Cover Image"
+        [(value)]="form.cover"
+        folder="stories"
+        aspect="landscape"
+        placeholder="https://… or /images/…"
+        successMessage="Story cover uploaded."
+      />
     </div>
     <div foot>
       <button class="adm-btn adm-btn-outline" (click)="showModal.set(false)">Cancel</button>

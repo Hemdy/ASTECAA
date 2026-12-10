@@ -1,11 +1,19 @@
-import { Component, signal, computed, inject, OnInit } from '@angular/core';
+import { Component, signal, computed, inject, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { ToastService } from '@astec/ui';
 import { CmsApiService } from '@astec/api-client';
 import type { CmsMediaItem } from '@astec/types';
-import { prepareMediaUploadPayload } from '../../shared/media-upload.util';
+import { formatFileSize, prepareMediaUploadPayload } from '../../shared/media-upload.util';
+
+interface QueuedMediaFile {
+  file: File;
+  name: string;
+  sizeFormatted: string;
+  previewUrl: string | null;
+  isImage: boolean;
+}
 
 @Component({
   selector: 'app-admin-media',
@@ -14,7 +22,7 @@ import { prepareMediaUploadPayload } from '../../shared/media-upload.util';
   templateUrl: './admin-media.html',
   styleUrl: './admin-media.css',
 })
-export class AdminMedia implements OnInit {
+export class AdminMedia implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private cmsApi = inject(CmsApiService);
   private toast = inject(ToastService);
@@ -34,8 +42,10 @@ export class AdminMedia implements OnInit {
   // Upload modal state
   uploadModal = signal(false);
   uploading = signal(false);
+  uploadError = signal('');
   uploadFolder = signal('General');
-  selectedFiles = signal<File[]>([]);
+  selectedFiles = signal<QueuedMediaFile[]>([]);
+  private pendingOpenId: string | null = null;
 
   filtered = computed(() => {
     const f = this.folder();
@@ -69,6 +79,21 @@ export class AdminMedia implements OnInit {
       if (params['action'] === 'upload') {
         this.openUpload();
       }
+      if (typeof params['q'] === 'string') {
+        this.query.set(params['q']);
+        if (params['q']) {
+          this.folder.set('all');
+        }
+      }
+      const openId = typeof params['openId'] === 'string' ? params['openId'] : null;
+      this.pendingOpenId = openId;
+      if (openId) {
+        const match = this.items().find((m) => m.id === openId);
+        if (match) {
+          this.select(match);
+          this.pendingOpenId = null;
+        }
+      }
     });
   }
 
@@ -80,6 +105,13 @@ export class AdminMedia implements OnInit {
         this.cmsApi.adminListMediaFolders().catch(() => ['General', 'Gallery', 'Reunions', 'Concerts', 'Harvest']),
       ]);
       this.items.set(mediaData);
+      if (this.pendingOpenId) {
+        const match = mediaData.find((m) => m.id === this.pendingOpenId);
+        if (match) {
+          this.select(match);
+        }
+        this.pendingOpenId = null;
+      }
       if (folderData && folderData.length > 0) {
         this.folders.set(folderData);
       }
@@ -141,24 +173,36 @@ export class AdminMedia implements OnInit {
     this.selected.set(m);
   }
 
+  ngOnDestroy(): void {
+    this.revokeQueuedPreviews(this.selectedFiles());
+  }
+
   openUpload() {
-    this.selectedFiles.set([]);
+    this.setQueuedFiles([]);
+    this.uploadError.set('');
     this.uploadFolder.set(this.folder() !== 'all' ? this.folder() : 'General');
     this.uploadModal.set(true);
+  }
+
+  closeUpload() {
+    if (this.uploading()) return;
+    this.setQueuedFiles([]);
+    this.uploadError.set('');
+    this.uploadModal.set(false);
   }
 
   onFilesSelected(event: Event) {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files.length > 0) {
-      this.selectedFiles.set(Array.from(input.files));
+      this.setQueuedFiles(Array.from(input.files));
     }
     input.value = '';
   }
 
   onDrop(event: DragEvent) {
     event.preventDefault();
-    if (event.dataTransfer?.files) {
-      this.selectedFiles.set(Array.from(event.dataTransfer.files));
+    if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
+      this.setQueuedFiles(Array.from(event.dataTransfer.files));
     }
   }
 
@@ -166,17 +210,36 @@ export class AdminMedia implements OnInit {
     event.preventDefault();
   }
 
+  removeQueuedFile(index: number) {
+    if (this.uploading()) return;
+    this.selectedFiles.update((list) => {
+      const target = list[index];
+      if (target?.previewUrl) {
+        URL.revokeObjectURL(target.previewUrl);
+      }
+      return list.filter((_, i) => i !== index);
+    });
+  }
+
+  clearQueuedFiles() {
+    if (this.uploading()) return;
+    this.setQueuedFiles([]);
+    this.uploadError.set('');
+  }
+
   async confirmUpload() {
-    const files = this.selectedFiles();
-    if (files.length === 0) {
+    const entries = this.selectedFiles();
+    if (entries.length === 0) {
+      this.uploadError.set('Please select at least one file from your computer.');
       this.toast.show('Please select at least one file from your computer.');
       return;
     }
     this.uploading.set(true);
+    this.uploadError.set('');
     try {
       let count = 0;
-      for (const file of files) {
-        const prepared = await prepareMediaUploadPayload(file, { allowDocuments: true });
+      for (const entry of entries) {
+        const prepared = await prepareMediaUploadPayload(entry.file, { allowDocuments: true });
         await this.cmsApi.adminUploadMedia(
           prepared.dataUrl,
           prepared.name,
@@ -186,13 +249,39 @@ export class AdminMedia implements OnInit {
         count++;
       }
       this.toast.show(`${count} file(s) uploaded.`);
+      this.setQueuedFiles([]);
       this.uploadModal.set(false);
-      this.selectedFiles.set([]);
       await this.loadMedia();
     } catch (err: any) {
-      this.toast.show(err.message || 'Upload failed');
+      const msg = err?.message || 'Upload failed';
+      this.uploadError.set(msg);
+      this.toast.show(msg);
     } finally {
       this.uploading.set(false);
+    }
+  }
+
+  private setQueuedFiles(files: File[]): void {
+    this.revokeQueuedPreviews(this.selectedFiles());
+    this.uploadError.set('');
+    const next: QueuedMediaFile[] = files.map((file) => {
+      const isImage = file.type.startsWith('image/') || /\.(avif|gif|heic|heif|jpe?g|png|svg|webp)$/i.test(file.name);
+      return {
+        file,
+        name: file.name,
+        sizeFormatted: formatFileSize(file.size),
+        previewUrl: isImage ? URL.createObjectURL(file) : null,
+        isImage,
+      };
+    });
+    this.selectedFiles.set(next);
+  }
+
+  private revokeQueuedPreviews(entries: QueuedMediaFile[]): void {
+    for (const entry of entries) {
+      if (entry.previewUrl) {
+        URL.revokeObjectURL(entry.previewUrl);
+      }
     }
   }
 

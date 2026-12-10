@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, computed, signal, viewChild, OnInit, DestroyRef } from '@angular/core';
+import { Component, ElementRef, HostListener, inject, computed, signal, viewChild, OnInit, DestroyRef } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive, Router, NavigationEnd } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { filter } from 'rxjs';
@@ -7,7 +7,11 @@ import { AdminState } from './admin-state';
 import { AdminAuthService } from './auth.service';
 import { CmsApiService, DashboardApiService } from '@astec/api-client';
 import { ADMIN_NAV, ADMIN_USER, type AdminNavItem } from './admin-data';
-import type { AdminNotificationItem } from '@astec/types';
+import type {
+  AdminNotificationItem,
+  AdminSearchGroup,
+  AdminSearchResultItem,
+} from '@astec/types';
 
 @Component({
   selector: 'app-admin',
@@ -18,6 +22,8 @@ import type { AdminNotificationItem } from '@astec/types';
 export class AdminLayout implements OnInit {
   private destroyRef = inject(DestroyRef);
   private mainContent = viewChild<ElementRef<HTMLElement>>('mainContent');
+  private searchWrap = viewChild<ElementRef<HTMLElement>>('searchWrap');
+  private searchInputEl = viewChild<ElementRef<HTMLInputElement>>('searchInputEl');
   state = inject(AdminState);
   auth = inject(AdminAuthService);
   cmsApi = inject(CmsApiService);
@@ -26,6 +32,58 @@ export class AdminLayout implements OnInit {
   nav = ADMIN_NAV;
   notifications = signal<AdminNotificationItem[]>([]);
   unreadCount = computed(() => this.notifications().filter((n) => !n.read).length);
+
+  // Global search state
+  searchOpen = signal(false);
+  mobileSearchOpen = signal(false);
+  searchLoading = signal(false);
+  searchError = signal('');
+  apiSearchGroups = signal<AdminSearchGroup[]>([]);
+  activeSearchIndex = signal(-1);
+  private searchDebounce: ReturnType<typeof setTimeout> | null = null;
+  private searchSeq = 0;
+
+  pageSearchMatches = computed<AdminSearchResultItem[]>(() => {
+    const q = this.state.search().trim().toLowerCase();
+    if (!q) return [];
+    const matches: AdminSearchResultItem[] = [];
+    for (const group of this.nav) {
+      for (const item of group.items) {
+        if (
+          item.label.toLowerCase().includes(q) ||
+          group.section.toLowerCase().includes(q)
+        ) {
+          matches.push({
+            id: `page_${item.path}`,
+            category: 'pages',
+            title: item.label,
+            subtitle: `${group.section} module`,
+            icon: item.icon,
+            route: item.path,
+          });
+        }
+      }
+    }
+    return matches.slice(0, 5);
+  });
+
+  searchGroups = computed<AdminSearchGroup[]>(() => {
+    const groups = [...this.apiSearchGroups()];
+    const pages = this.pageSearchMatches();
+    if (pages.length > 0) {
+      groups.push({
+        category: 'pages',
+        label: 'Admin Pages',
+        icon: 'ri-compass-3-line',
+        items: pages,
+      });
+    }
+    return groups;
+  });
+
+  flatSearchItems = computed<AdminSearchResultItem[]>(() =>
+    this.searchGroups().flatMap((g) => g.items)
+  );
 
   navBadge(item: AdminNavItem): string | null {
     if (!item.countKey) return null;
@@ -70,9 +128,175 @@ export class AdminLayout implements OnInit {
           void this.dashboardApi.refreshSidebarCounts();
         }
       };
+      const onDocClick = (event: MouseEvent) => {
+        const target = event.target as Node | null;
+        const wrap = this.searchWrap()?.nativeElement;
+        if (this.searchOpen() && wrap && target && !wrap.contains(target)) {
+          this.searchOpen.set(false);
+        }
+        if (this.state.notifOpen()) {
+          this.state.closeNotif();
+        }
+      };
       document.addEventListener('visibilitychange', onVisibility);
-      this.destroyRef.onDestroy(() => document.removeEventListener('visibilitychange', onVisibility));
+      document.addEventListener('click', onDocClick);
+      this.destroyRef.onDestroy(() => {
+        document.removeEventListener('visibilitychange', onVisibility);
+        document.removeEventListener('click', onDocClick);
+        if (this.searchDebounce) {
+          clearTimeout(this.searchDebounce);
+        }
+      });
     }
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  onGlobalKeydown(event: KeyboardEvent): void {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      this.openSearchInput();
+    } else if (event.key === 'Escape' && (this.searchOpen() || this.mobileSearchOpen())) {
+      this.closeSearch();
+    }
+  }
+
+  openSearchInput(): void {
+    this.state.closeNotif();
+    this.mobileSearchOpen.set(true);
+    this.searchOpen.set(true);
+    setTimeout(() => {
+      const el = this.searchInputEl()?.nativeElement;
+      if (el) {
+        el.focus();
+        el.select();
+      }
+    }, 0);
+  }
+
+  closeSearch(): void {
+    this.searchOpen.set(false);
+    this.mobileSearchOpen.set(false);
+    this.activeSearchIndex.set(-1);
+    this.searchInputEl()?.nativeElement?.blur();
+  }
+
+  clearSearch(): void {
+    if (this.searchDebounce) {
+      clearTimeout(this.searchDebounce);
+      this.searchDebounce = null;
+    }
+    this.searchSeq++;
+    this.state.search.set('');
+    this.apiSearchGroups.set([]);
+    this.searchError.set('');
+    this.searchLoading.set(false);
+    this.activeSearchIndex.set(-1);
+    this.searchInputEl()?.nativeElement?.focus();
+  }
+
+  onSearchFocus(): void {
+    this.state.closeNotif();
+    if (this.state.search().trim().length > 0) {
+      this.searchOpen.set(true);
+    }
+  }
+
+  onSearchChange(value: string): void {
+    this.state.search.set(value);
+    this.activeSearchIndex.set(-1);
+    this.searchError.set('');
+
+    if (this.searchDebounce) {
+      clearTimeout(this.searchDebounce);
+      this.searchDebounce = null;
+    }
+
+    const trimmed = value.trim();
+    if (!trimmed) {
+      this.searchSeq++;
+      this.apiSearchGroups.set([]);
+      this.searchLoading.set(false);
+      this.searchOpen.set(false);
+      return;
+    }
+
+    this.searchOpen.set(true);
+
+    if (trimmed.length < 2) {
+      this.searchSeq++;
+      this.apiSearchGroups.set([]);
+      this.searchLoading.set(false);
+      return;
+    }
+
+    const seq = ++this.searchSeq;
+    this.searchLoading.set(true);
+    this.searchDebounce = setTimeout(() => {
+      void this.executeSearch(trimmed, seq);
+    }, 220);
+  }
+
+  retrySearch(): void {
+    const trimmed = this.state.search().trim();
+    if (trimmed.length < 2) return;
+    const seq = ++this.searchSeq;
+    this.searchError.set('');
+    this.searchLoading.set(true);
+    void this.executeSearch(trimmed, seq);
+  }
+
+  private async executeSearch(query: string, seq: number): Promise<void> {
+    try {
+      const response = await this.dashboardApi.searchGlobal(query);
+      if (seq !== this.searchSeq) return;
+      this.apiSearchGroups.set(response.groups);
+      this.searchError.set('');
+    } catch (err: any) {
+      if (seq !== this.searchSeq) return;
+      this.apiSearchGroups.set([]);
+      this.searchError.set(err?.message || 'Search failed. Please try again.');
+    } finally {
+      if (seq === this.searchSeq) {
+        this.searchLoading.set(false);
+      }
+    }
+  }
+
+  onSearchKeydown(event: KeyboardEvent): void {
+    const items = this.flatSearchItems();
+    if (event.key === 'ArrowDown') {
+      if (items.length === 0) return;
+      event.preventDefault();
+      this.searchOpen.set(true);
+      this.activeSearchIndex.update((idx) => (idx + 1) % items.length);
+    } else if (event.key === 'ArrowUp') {
+      if (items.length === 0) return;
+      event.preventDefault();
+      this.searchOpen.set(true);
+      this.activeSearchIndex.update((idx) => (idx <= 0 ? items.length - 1 : idx - 1));
+    } else if (event.key === 'Enter') {
+      const idx = this.activeSearchIndex();
+      const target = idx >= 0 && idx < items.length ? items[idx] : items[0];
+      if (target) {
+        event.preventDefault();
+        this.selectSearchResult(target);
+      }
+    }
+  }
+
+  isSearchItemActive(item: AdminSearchResultItem): boolean {
+    const idx = this.activeSearchIndex();
+    if (idx < 0) return false;
+    return this.flatSearchItems()[idx]?.id === item.id;
+  }
+
+  selectSearchResult(item: AdminSearchResultItem): void {
+    this.searchOpen.set(false);
+    this.mobileSearchOpen.set(false);
+    this.activeSearchIndex.set(-1);
+    void this.router.navigate([item.route], {
+      queryParams: item.queryParams ?? {},
+    });
   }
 
   async loadNotifications() {
@@ -151,6 +375,8 @@ export class AdminLayout implements OnInit {
       .subscribe(() => {
         this.state.closeNotif();
         this.closeMobile();
+        this.searchOpen.set(false);
+        this.mobileSearchOpen.set(false);
         const contentEl = this.mainContent()?.nativeElement;
         if (contentEl) {
           contentEl.scrollTop = 0;

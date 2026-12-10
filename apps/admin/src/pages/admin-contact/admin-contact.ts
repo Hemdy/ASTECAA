@@ -1,4 +1,5 @@
 import { Component, signal, computed, inject, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ToastService } from '@astec/ui';
 import { CmsApiService, DashboardApiService } from '@astec/api-client';
@@ -12,6 +13,7 @@ import type { ContactSubmission } from '@astec/types';
   styleUrl: './admin-contact.css',
 })
 export class AdminContact implements OnInit {
+  private route = inject(ActivatedRoute);
   private cmsApi = inject(CmsApiService);
   private toast = inject(ToastService);
   private dashboardApi = inject(DashboardApiService);
@@ -21,6 +23,7 @@ export class AdminContact implements OnInit {
   tab = signal<'all' | 'new' | 'read' | 'replied' | 'closed'>('all');
   selected = signal<ContactSubmission | null>(null);
   replyText = '';
+  private pendingOpenId: string | null = null;
 
   filtered = computed(() => {
     const t = this.tab();
@@ -29,6 +32,18 @@ export class AdminContact implements OnInit {
 
   ngOnInit() {
     void this.loadMessages();
+    this.route.queryParams.subscribe((params) => {
+      const openId = typeof params['openId'] === 'string' ? params['openId'] : null;
+      this.pendingOpenId = openId;
+      if (openId) {
+        const match = this.messages().find((m) => m.id === openId);
+        if (match) {
+          this.tab.set('all');
+          void this.select(match);
+          this.pendingOpenId = null;
+        }
+      }
+    });
   }
 
   async loadMessages() {
@@ -36,7 +51,14 @@ export class AdminContact implements OnInit {
     try {
       const data = await this.cmsApi.adminListContact();
       this.messages.set(data);
-      if (this.selected()) {
+      if (this.pendingOpenId) {
+        const match = data.find((m) => m.id === this.pendingOpenId);
+        if (match) {
+          this.tab.set('all');
+          void this.select(match);
+        }
+        this.pendingOpenId = null;
+      } else if (this.selected()) {
         const updated = data.find((m) => m.id === this.selected()!.id);
         if (updated) this.selected.set(updated);
       }

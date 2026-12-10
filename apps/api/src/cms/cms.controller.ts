@@ -16,22 +16,14 @@ import type { Request, Response } from 'express';
 import { CmsService } from './cms.service.js';
 import { AdminGuard } from '../auth/admin.guard.js';
 import { AppError } from '../core/app-error.js';
+import { getRequestOrigin } from '../core/request-origin.js';
 
 @Controller('api')
 export class CmsController {
   constructor(private readonly cms: CmsService) {}
 
   private getRequestOrigin(req?: Request): string | undefined {
-    if (!req) return undefined;
-    const forwardedProto = req.headers['x-forwarded-proto'];
-    const proto = Array.isArray(forwardedProto)
-      ? forwardedProto[0]
-      : forwardedProto?.split(',')[0]?.trim() || req.protocol || 'https';
-    const forwardedHost = req.headers['x-forwarded-host'];
-    const host = Array.isArray(forwardedHost)
-      ? forwardedHost[0]
-      : forwardedHost?.split(',')[0]?.trim() || req.get('host');
-    return host ? `${proto}://${host}` : undefined;
+    return getRequestOrigin(req);
   }
 
   // ==================== PUBLIC ENDPOINTS ====================
@@ -144,8 +136,8 @@ export class CmsController {
   }
 
   @Get('v1/site-content/:key')
-  async getSiteContent(@Param('key') key: string) {
-    return this.cms.getSiteContent(key);
+  async getSiteContent(@Req() req: Request, @Param('key') key: string) {
+    return this.cms.getSiteContent(key, this.getRequestOrigin(req));
   }
 
   @Get('v1/media/file/:folder/:filename')
@@ -301,8 +293,8 @@ export class CmsController {
   // Homepage Settings
   @Get('admin/v1/homepage')
   @UseGuards(AdminGuard)
-  async adminGetHomepage() {
-    return this.cms.getSiteContent('homepage');
+  async adminGetHomepage(@Req() req: Request) {
+    return this.cms.getSiteContent('homepage', this.getRequestOrigin(req));
   }
 
   @Put('admin/v1/homepage')

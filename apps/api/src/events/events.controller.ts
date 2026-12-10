@@ -1,5 +1,7 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Req } from '@nestjs/common';
+import type { Request } from 'express';
 import { AppError } from '../core/app-error.js';
+import { getRequestOrigin } from '../core/request-origin.js';
 import { EventsService } from './events.service.js';
 
 @Controller('api/v1/events')
@@ -7,24 +9,24 @@ export class EventsController {
   constructor(private readonly events: EventsService) {}
 
   @Get()
-  list() {
-    return this.events.listPublic();
+  list(@Req() req: Request) {
+    return this.events.listPublic(getRequestOrigin(req));
   }
 
   @Get('user/:idOrEmail/registrations')
-  getUserRegistrations(@Param('idOrEmail') idOrEmail: string) {
+  getUserRegistrations(@Req() req: Request, @Param('idOrEmail') idOrEmail: string) {
     if (!idOrEmail) {
       throw new AppError(400, 'User identifier is required.', 'INVALID_INPUT');
     }
-    return this.events.getUserRegistrations(idOrEmail);
+    return this.events.getUserRegistrations(idOrEmail, getRequestOrigin(req));
   }
 
   @Get(':slug')
-  get(@Param('slug') slug: string) {
+  get(@Req() req: Request, @Param('slug') slug: string) {
     if (!slug || slug.includes('/')) {
       throw new AppError(400, 'Event identifier is invalid.', 'INVALID_EVENT_ID');
     }
-    return this.events.getPublic(slug);
+    return this.events.getPublic(slug, getRequestOrigin(req));
   }
 
   @Post(':id/register')

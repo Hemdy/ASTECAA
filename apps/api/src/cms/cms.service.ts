@@ -800,12 +800,23 @@ export class CmsService {
 
   // ==================== SITE CONTENT / HOMEPAGE ====================
 
-  async getSiteContent(key: string) {
+  async getSiteContent(key: string, requestOrigin?: string) {
     const db = this.database.db;
     const row = await db.query.siteContent.findFirst({
       where: eq(siteContent.id, key),
     });
-    return row?.content ?? null;
+    const content = (row?.content as any) ?? null;
+    if (!content) return null;
+    if (key === 'homepage' && content?.hero?.bgImage) {
+      return {
+        ...content,
+        hero: {
+          ...content.hero,
+          bgImage: await this.storage.normalizeMediaUrl(content.hero.bgImage, null, requestOrigin),
+        },
+      };
+    }
+    return content;
   }
 
   async updateSiteContent(key: string, content: any) {

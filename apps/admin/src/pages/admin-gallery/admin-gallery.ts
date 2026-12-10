@@ -1,4 +1,5 @@
 import { Component, signal, computed, inject, OnInit, DestroyRef } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AdmConfirm } from '../../components/adm-confirm/adm-confirm';
 import { ToastService } from '@astec/ui';
@@ -30,6 +31,7 @@ export interface BulkUploadEntry {
   templateUrl: './admin-gallery.html',
 })
 export class AdminGallery implements OnInit {
+  private readonly route = inject(ActivatedRoute);
   private readonly cmsApi = inject(CmsApiService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
@@ -128,6 +130,11 @@ export class AdminGallery implements OnInit {
 
   ngOnInit() {
     void this.loadGallery();
+    this.route.queryParams.subscribe((params) => {
+      if (typeof params['q'] === 'string') {
+        this.query.set(params['q']);
+      }
+    });
   }
 
   async loadGallery() {

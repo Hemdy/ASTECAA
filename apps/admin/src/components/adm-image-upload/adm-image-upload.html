@@ -1,0 +1,126 @@
+<div class="adm-field">
+  @if (label) {
+    <div class="adm-upload-head">
+      <label class="adm-field-label" style="margin-bottom: 0">{{ label }}</label>
+      @if (allowUrlInput) {
+        <button
+          type="button"
+          class="adm-upload-url-toggle"
+          (click)="toggleUrlField()"
+          [disabled]="uploading()"
+        >
+          <i class="ri-link"></i>
+          {{ showUrlField() ? 'Hide URL' : 'Paste URL' }}
+        </button>
+      }
+    </div>
+  }
+
+  <input
+    type="file"
+    #fileInput
+    (change)="onFileSelected($event)"
+    accept="image/*"
+    style="display: none"
+  />
+
+  <div
+    class="adm-upload-box"
+    [class.adm-upload-box--dragging]="dragging()"
+    [class.adm-upload-box--has-preview]="!!displayPreview()"
+    [class.adm-upload-box--error]="!!error()"
+    [class.adm-upload-box--avatar]="aspect === 'avatar'"
+    [class.adm-upload-box--portrait]="aspect === 'portrait'"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+  >
+    @if (displayPreview(); as src) {
+      <div class="adm-upload-preview-wrap" (click)="!uploading() && fileInput.click()">
+        @if (!imageLoadError()) {
+          <img
+            [src]="src"
+            [alt]="label || 'Uploaded image preview'"
+            class="adm-upload-preview-img"
+            (error)="onPreviewLoadError()"
+          />
+        } @else {
+          <div class="adm-upload-broken">
+            <i class="ri-image-line"></i>
+            <span>Preview unavailable for this URL</span>
+          </div>
+        }
+
+        @if (uploading()) {
+          <div class="adm-upload-overlay">
+            <i class="ri-loader-4-line ri-spin"></i>
+            <span>Uploading image…</span>
+          </div>
+        }
+      </div>
+
+      <div class="adm-upload-actions">
+        <button
+          type="button"
+          class="adm-btn adm-btn-outline adm-btn-sm"
+          (click)="fileInput.click()"
+          [disabled]="uploading()"
+        >
+          <i class="ri-refresh-line"></i>
+          Replace
+        </button>
+        <button
+          type="button"
+          class="adm-btn adm-btn-ghost adm-btn-sm adm-upload-remove-btn"
+          (click)="removeImage($event)"
+          [disabled]="uploading()"
+        >
+          <i class="ri-delete-bin-line"></i>
+          Remove
+        </button>
+      </div>
+    } @else {
+      <div class="adm-upload-empty" (click)="!uploading() && fileInput.click()">
+        @if (uploading()) {
+          <div class="adm-upload-empty-ico">
+            <i class="ri-loader-4-line ri-spin"></i>
+          </div>
+          <div class="adm-upload-empty-title">Uploading image…</div>
+        } @else {
+          <div class="adm-upload-empty-ico">
+            <i class="ri-upload-cloud-2-line"></i>
+          </div>
+          <div class="adm-upload-empty-title">Click or drag &amp; drop an image</div>
+          <div class="adm-upload-empty-hint">{{ hint }}</div>
+          <button
+            type="button"
+            class="adm-btn adm-btn-outline adm-btn-sm"
+            (click)="$event.stopPropagation(); fileInput.click()"
+          >
+            <i class="ri-upload-2-line"></i>
+            Upload image
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (error()) {
+    <div class="adm-upload-error" role="alert">
+      <i class="ri-error-warning-line"></i>
+      <span>{{ error() }}</span>
+    </div>
+  }
+
+  @if (allowUrlInput && showUrlField()) {
+    <div class="adm-upload-url-row">
+      <input
+        class="adm-input"
+        [ngModel]="value ?? ''"
+        (ngModelChange)="onUrlChange($event)"
+        [placeholder]="placeholder"
+        [disabled]="uploading()"
+      />
+    </div>
+  }
+</div>

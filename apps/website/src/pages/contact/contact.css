@@ -298,7 +298,7 @@
   gap: 10px;
   font-size: 0.95rem;
   font-weight: 700;
-  border-radius: 12px;
+  border-radius: var(--r-pill, 999px);
 }
 
 .spin {

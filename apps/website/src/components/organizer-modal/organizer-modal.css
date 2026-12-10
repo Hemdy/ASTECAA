@@ -1,0 +1,208 @@
+.org-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(16px, 4vw, 28px);
+  background: rgba(16, 9, 7, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: orgModalFadeIn 0.2s ease-out;
+}
+
+@keyframes orgModalFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.org-modal-card {
+  position: relative;
+  width: min(100%, 460px);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(24px, 4vw, 32px) clamp(20px, 4vw, 28px) 22px;
+  border-radius: var(--r-lg, 14px);
+  background: var(--c-bg-50, #fffdf9);
+  border: 1px solid var(--c-paper-300, rgba(92, 64, 51, 0.2));
+  border-top: 3px solid var(--c-gold-500);
+  box-shadow: 0 24px 60px rgba(24, 15, 10, 0.42);
+  animation: orgModalScaleUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes orgModalScaleUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.org-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(92, 64, 51, 0.08);
+  border: 1px solid rgba(92, 64, 51, 0.14);
+  color: var(--c-brown-600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.org-modal-close:hover {
+  background: var(--c-burgundy-600);
+  color: #fff;
+  border-color: var(--c-burgundy-600);
+}
+
+.org-modal-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-bottom: 18px;
+  border-bottom: 1px dashed var(--c-paper-300, rgba(92, 64, 51, 0.2));
+}
+
+.org-modal-photo-wrap {
+  position: relative;
+  display: inline-block;
+  margin-bottom: 14px;
+}
+
+.org-modal-photo {
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 4px solid var(--c-bg-50, #fffdf9);
+  box-shadow:
+    0 0 0 2px var(--c-gold-400),
+    0 8px 20px rgba(58, 42, 32, 0.14);
+  background: var(--c-paper-200);
+}
+
+.org-modal-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.org-modal-verified {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--c-forest-700);
+  color: var(--c-gold-300);
+  border: 2.5px solid #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.org-modal-name {
+  font-family: var(--font-cinzel);
+  font-size: clamp(1.18rem, 2.5vw, 1.35rem);
+  font-weight: 700;
+  line-height: 1.28;
+  color: var(--c-brown-700);
+  margin: 0 0 8px;
+}
+
+.org-modal-role {
+  display: inline-block;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-weight: 600;
+  text-transform: uppercase;
+  background: rgba(91, 109, 91, 0.12);
+  color: var(--c-forest-700);
+  border: 1px solid rgba(91, 109, 91, 0.25);
+  margin-bottom: 8px;
+}
+
+.org-modal-years {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  color: var(--c-muted);
+  font-weight: 500;
+}
+
+.org-modal-years i {
+  color: var(--c-gold-600);
+  font-size: 0.9rem;
+}
+
+.org-modal-body {
+  padding: 18px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.org-modal-bio {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.72;
+  color: var(--c-ink-soft);
+  text-align: center;
+}
+
+.org-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--c-paper-300, rgba(92, 64, 51, 0.2));
+}
+
+.org-modal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--c-brown-600);
+  opacity: 0.88;
+}
+
+.org-modal-badge i {
+  color: var(--c-gold-600);
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .org-modal-backdrop,
+  .org-modal-card {
+    animation: none;
+  }
+}

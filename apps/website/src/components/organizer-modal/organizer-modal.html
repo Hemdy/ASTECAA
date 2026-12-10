@@ -1,0 +1,58 @@
+@if (organizer; as o) {
+  <div
+    class="org-modal-backdrop"
+    (click)="onClose()"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="o.name + ' profile'"
+  >
+    <div class="org-modal-card paper" (click)="$event.stopPropagation()">
+      <button
+        type="button"
+        class="org-modal-close"
+        (click)="onClose()"
+        aria-label="Close profile"
+        title="Close (Esc)"
+      >
+        <i class="ri-close-line" aria-hidden="true"></i>
+      </button>
+
+      <div class="org-modal-head">
+        <div class="org-modal-photo-wrap">
+          <div class="org-modal-photo">
+            <img
+              [src]="o.photo || '/images/empty/avatar-fallback.jpg'"
+              [alt]="o.name"
+              class="photo-vintage"
+              (error)="onAvatarError($event)"
+            />
+          </div>
+          <span class="org-modal-verified" title="Executive Officer">
+            <i class="ri-shield-check-fill" aria-hidden="true"></i>
+          </span>
+        </div>
+
+        <h3 class="org-modal-name">{{ o.name }}</h3>
+        <span class="org-modal-role">{{ o.role }}</span>
+        <span class="org-modal-years">
+          <i class="ri-time-line" aria-hidden="true"></i>
+          {{ o.years }} of Service
+        </span>
+      </div>
+
+      <div class="org-modal-body">
+        <p class="org-modal-bio">{{ o.bio }}</p>
+      </div>
+
+      <div class="org-modal-foot">
+        <span class="org-modal-badge">
+          <i class="ri-medal-line" aria-hidden="true"></i>
+          ASTECAA Executive
+        </span>
+        <button type="button" class="btn btn-outline btn-sm" (click)="onClose()">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+}

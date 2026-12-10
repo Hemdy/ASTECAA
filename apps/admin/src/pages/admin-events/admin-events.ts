@@ -3,8 +3,9 @@ import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AdmModal } from '../../components/adm-modal/adm-modal';
 import { AdmConfirm } from '../../components/adm-confirm/adm-confirm';
+import { AdmImageUpload } from '../../components/adm-image-upload/adm-image-upload';
 import { ToastService } from '@astec/ui';
-import { EventsApiService, CmsApiService, DashboardApiService } from '@astec/api-client';
+import { EventsApiService, DashboardApiService } from '@astec/api-client';
 import type { CmsEvent, EventInput, EventScheduleItem, EventStatus } from '@astec/types';
 
 interface EventEditor {
@@ -58,14 +59,13 @@ const blankEditor = (): EventEditor => ({
 @Component({
   selector: 'app-admin-events',
   standalone: true,
-  imports: [FormsModule, AdmModal, AdmConfirm],
+  imports: [FormsModule, AdmModal, AdmConfirm, AdmImageUpload],
   templateUrl: './admin-events.html',
 })
 export class AdminEvents {
   private route = inject(ActivatedRoute);
   private toast = inject(ToastService);
   private eventsApi = inject(EventsApiService);
-  private cmsApi = inject(CmsApiService);
   private dashboardApi = inject(DashboardApiService);
 
   events = signal<CmsEvent[]>([]);
@@ -78,6 +78,7 @@ export class AdminEvents {
   showModal = signal(false);
   editing = signal(false);
   deleteTarget = signal<CmsEvent | null>(null);
+  private pendingOpenId: string | null = null;
 
   selectedIds = signal<string[]>([]);
   allSelected = computed(() => {
@@ -180,13 +181,36 @@ export class AdminEvents {
       if (params['action'] === 'new') {
         this.openCreate();
       }
+      if (typeof params['q'] === 'string') {
+        this.query.set(params['q']);
+        if (params['q']) {
+          this.view.set('list');
+        }
+      }
+      const openId = typeof params['openId'] === 'string' ? params['openId'] : null;
+      this.pendingOpenId = openId;
+      if (openId) {
+        const match = this.events().find((e) => e.id === openId);
+        if (match) {
+          this.openEdit(match);
+          this.pendingOpenId = null;
+        }
+      }
     });
   }
 
   async load(): Promise<void> {
     this.loading.set(true);
     try {
-      this.events.set(await this.eventsApi.listAdmin());
+      const list = await this.eventsApi.listAdmin();
+      this.events.set(list);
+      if (this.pendingOpenId) {
+        const match = list.find((e) => e.id === this.pendingOpenId);
+        if (match) {
+          this.openEdit(match);
+        }
+        this.pendingOpenId = null;
+      }
       void this.dashboardApi.refreshSidebarCounts();
     } catch (error) {
       this.toast.show(errorMessage(error, 'Could not load events.'));
@@ -363,44 +387,6 @@ export class AdminEvents {
       status: editor.status,
       featured: editor.featured,
     };
-  }
-
-  async onPosterSelected(event: Event) {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files[0]) {
-      const file = input.files[0];
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const base64 = e.target?.result as string;
-          const media = await this.cmsApi.adminUploadMedia(base64, file.name, file.type, 'events');
-          this.form.poster = media.url;
-          this.toast.show('Poster uploaded to R2.');
-        } catch (err: any) {
-          this.toast.show(err.message || 'Upload failed');
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-  }
-
-  async onBannerSelected(event: Event) {
-    const input = event.target as HTMLInputElement;
-    if (input.files && input.files[0]) {
-      const file = input.files[0];
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const base64 = e.target?.result as string;
-          const media = await this.cmsApi.adminUploadMedia(base64, file.name, file.type, 'events');
-          this.form.banner = media.url;
-          this.toast.show('Banner uploaded to R2.');
-        } catch (err: any) {
-          this.toast.show(err.message || 'Upload failed');
-        }
-      };
-      reader.readAsDataURL(file);
-    }
   }
 }
 
