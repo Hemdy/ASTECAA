@@ -147,6 +147,11 @@ export class Navbar implements OnInit, AfterViewInit, OnDestroy {
     return Math.abs(index - this.activeNavIndex()) > 1;
   }
 
+  navPosition(): string {
+    const total = this.filteredNavItems().length;
+    return `${String(this.activeNavIndex() + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+  }
+
   private syncActiveNavIndex(): void {
     const currentPath = this.router.url.split(/[?#]/)[0];
     const index = this.filteredNavItems().findIndex(

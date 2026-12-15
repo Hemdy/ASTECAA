@@ -95,12 +95,10 @@
   >
     <div class="drawer-header">
       <a routerLink="/" class="brand drawer-brand" (click)="close()" aria-label="ASTECAA home">
-        <!-- <img src="/images/ASTECAA.jpg" alt="" class="brand-mark" />
-        <span class="brand-divider" aria-hidden="true"></span>
-        <span class="brand-text">
-          <span class="brand-name">ASTECAA</span>
-          <span class="brand-sub">Est. 1995</span>
-        </span> -->
+        <img src="/images/ASTECAA.jpg" alt="" class="brand-mark" />
+        <span class="drawer-position">{{ navPosition() }}</span>
+      </a>
+
   @if (auth.isAuthenticated()) {
       <div class="drawer-profile-card">
         <img
@@ -119,7 +117,6 @@
 
       </div>
     }
-      </a>
       <button class="drawer-close" (click)="close()" aria-label="Close menu">
         <i class="ri-close-line" aria-hidden="true"></i>
       </button>
@@ -161,6 +158,11 @@
         </a>
       }
     </nav>
+
+    <div class="drawer-scroll-cue" aria-hidden="true">
+      <span>Scroll</span>
+      <i class="ri-arrow-down-s-line"></i>
+    </div>
 
     @if (auth.loading()) {
       <span class="drawer-auth-placeholder" aria-hidden="true"></span>
