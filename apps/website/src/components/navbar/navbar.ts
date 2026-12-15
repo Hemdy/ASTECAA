@@ -61,6 +61,7 @@ export class Navbar implements OnInit, AfterViewInit, OnDestroy {
       const isOpen = this.open();
       if (typeof document !== 'undefined') {
         document.body.classList.toggle('nav-drawer-active', isOpen);
+        document.documentElement.classList.toggle('nav-drawer-active', isOpen);
       }
     });
   }
@@ -197,6 +198,7 @@ export class Navbar implements OnInit, AfterViewInit, OnDestroy {
     this.resizeObserver = null;
     if (typeof document !== 'undefined') {
       document.body.classList.remove('nav-drawer-active');
+      document.documentElement.classList.remove('nav-drawer-active');
     }
   }
 }

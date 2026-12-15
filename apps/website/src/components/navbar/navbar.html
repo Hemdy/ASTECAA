@@ -157,12 +157,11 @@
           <i class="ri-arrow-right-s-line drawer-nav-arrow" aria-hidden="true"></i>
         </a>
       }
+      <div class="drawer-scroll-cue" aria-hidden="true">
+        <span>Scroll</span>
+        <i class="ri-arrow-down-s-line"></i>
+      </div>
     </nav>
-
-    <div class="drawer-scroll-cue" aria-hidden="true">
-      <span>Scroll</span>
-      <i class="ri-arrow-down-s-line"></i>
-    </div>
 
     @if (auth.loading()) {
       <span class="drawer-auth-placeholder" aria-hidden="true"></span>

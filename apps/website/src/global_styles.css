@@ -169,6 +169,10 @@ body.nav-drawer-active {
   touch-action: none;
 }
 
+html.nav-drawer-active {
+  overflow: hidden;
+}
+
 img {
   max-width: 100%;
   display: block;
