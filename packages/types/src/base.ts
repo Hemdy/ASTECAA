@@ -277,6 +277,7 @@ export interface CmsHomepageSettings {
     description: string;
     enabled: boolean;
   }>;
+  leadership?: CmsHomepageLeader[];
   footer?: {
     mission?: string;
     copyright?: string;
@@ -292,6 +293,50 @@ export interface CmsHomepageSettings {
   stats?: Array<{ label: string; value: string | number }>;
   featuredEventId?: string;
 }
+
+export interface CmsHomepageLeader {
+  id: string;
+  name: string;
+  role: string;
+  photo: string;
+  years: string;
+  bio: string;
+}
+
+export const DEFAULT_HOMEPAGE_LEADERS: CmsHomepageLeader[] = [
+  {
+    id: 'o1',
+    name: 'Chinedu Okafor',
+    role: 'National President',
+    photo: '/images/avatar-chinedu.jpg',
+    years: '8 years',
+    bio: 'Chinedu is a dedicated ASTECAA leader who coordinates alumni activities and works to strengthen the association’s relationship with the school and its members.',
+  },
+  {
+    id: 'o2',
+    name: 'Lilian Ogechi Thomas',
+    role: 'National Secretary-General',
+    photo: '/images/avatar-imelda.jpg',
+    years: '6 years',
+    bio: 'Lilian has served in alumni leadership and brings strong administrative and organizational experience to ASTECAA, helping coordinate communications, records, and association programmes.',
+  },
+  {
+    id: 'o3',
+    name: 'Leesi Stephanie Elekwa',
+    role: 'National Vice President',
+    photo: '/images/avatar-grace.jpg',
+    years: '7 years',
+    bio: 'Leesi is passionate about alumni engagement and community building. She supports the executive council in coordinating members, programmes, and initiatives across the association.',
+  },
+  {
+    id: 'o4',
+    name: 'Emeka Nwosu',
+    role: 'National Treasurer',
+    photo: '/images/avatar-emmanuel.jpg',
+    years: '5 years',
+    bio: 'Emeka oversees financial planning and accountability for the association, supporting ASTECAA programmes and ensuring responsible management of alumni resources.',
+  },
+];
 
 export interface CmsMediaItem {
   id: string;

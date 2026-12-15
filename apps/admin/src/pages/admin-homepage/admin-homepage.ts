@@ -3,7 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { AdmImageUpload } from '../../components/adm-image-upload/adm-image-upload';
 import { ToastService } from '@astec/ui';
 import { CmsApiService, EventsApiService } from '@astec/api-client';
-import type { CmsHomepageSettings, CmsEvent } from '@astec/types';
+import { DEFAULT_HOMEPAGE_LEADERS } from '@astec/types';
+import type { CmsHomepageLeader, CmsHomepageSettings, CmsEvent } from '@astec/types';
 
 interface HomeSection {
   id: string;
@@ -23,9 +24,19 @@ export class AdminHomepage implements OnInit {
   private eventsApi = inject(EventsApiService);
   private toast = inject(ToastService);
 
-  tab = signal<'hero' | 'featured' | 'sections' | 'footer'>('hero');
+  tab = signal<'hero' | 'featured' | 'sections' | 'leadership' | 'footer'>('hero');
   saving = signal(false);
   availableEvents = signal<CmsEvent[]>([]);
+  leadership = signal<CmsHomepageLeader[]>(DEFAULT_HOMEPAGE_LEADERS.map((leader) => ({ ...leader })));
+  editingLeaderId = signal<string | null>(null);
+  leaderForm: CmsHomepageLeader = {
+    id: '',
+    name: '',
+    role: '',
+    photo: '',
+    years: '',
+    bio: '',
+  };
 
   hero = {
     headline: 'Reconnect. Celebrate. Give Back.',
@@ -97,6 +108,9 @@ export class AdminHomepage implements OnInit {
         if (settings.featured) {
           this.featured = { ...this.featured, ...settings.featured };
         }
+        if (settings.leadership) {
+          this.leadership.set(settings.leadership.map((leader) => ({ ...leader })));
+        }
         if (settings.sections && settings.sections.length > 0) {
           const savedMap = new Map((settings.sections as HomeSection[]).map((s) => [s.id, s.enabled]));
           this.sections.update((curr) =>
@@ -133,12 +147,55 @@ export class AdminHomepage implements OnInit {
       : [...this.featured.stories, s];
   }
 
+  startAddingLeader(): void {
+    this.editingLeaderId.set(null);
+    this.leaderForm = { id: '', name: '', role: '', photo: '', years: '', bio: '' };
+  }
+
+  editLeader(leader: CmsHomepageLeader): void {
+    this.editingLeaderId.set(leader.id);
+    this.leaderForm = { ...leader };
+  }
+
+  saveLeader(): void {
+    const name = this.leaderForm.name.trim();
+    const role = this.leaderForm.role.trim();
+    if (!name || !role) {
+      this.toast.show('Enter a leader name and role before adding them.');
+      return;
+    }
+
+    const leader = {
+      ...this.leaderForm,
+      id: this.editingLeaderId() || crypto.randomUUID(),
+      name,
+      role,
+      years: this.leaderForm.years.trim(),
+      bio: this.leaderForm.bio.trim(),
+    };
+    const editingId = this.editingLeaderId();
+    this.leadership.update((leaders) =>
+      editingId
+        ? leaders.map((current) => (current.id === editingId ? leader : current))
+        : [...leaders, leader],
+    );
+    this.startAddingLeader();
+  }
+
+  removeLeader(id: string): void {
+    this.leadership.update((leaders) => leaders.filter((leader) => leader.id !== id));
+    if (this.editingLeaderId() === id) {
+      this.startAddingLeader();
+    }
+  }
+
   async saveAll() {
     this.saving.set(true);
     try {
       const payload: CmsHomepageSettings = {
         hero: this.hero,
         featured: this.featured,
+        leadership: this.leadership(),
         sections: this.sections(),
         footer: this.footer,
       };

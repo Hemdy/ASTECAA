@@ -247,10 +247,20 @@
     } @else {
       <div class="mem-grid">
         @for (m of latestMemories(); track m.id) {
-        <figure class="mem-card" appReveal>
+        <figure
+          class="mem-card"
+          appReveal
+          tabindex="0"
+          role="button"
+          [attr.aria-label]="'View memory: ' + m.title"
+          aria-haspopup="dialog"
+          (click)="openMemory(m)"
+          (keydown.enter)="openMemory(m)"
+          (keydown.space)="$event.preventDefault(); openMemory(m)"
+        >
           <div class="mem-media">
             <img
-              [src]="m.thumb || m.url"
+              [src]="resolveEventImage(m.thumb) || resolveEventImage(m.url)"
               [alt]="m.title"
               loading="lazy"
               decoding="async"
@@ -552,7 +562,7 @@
     </div>
 
     <div class="org-grid">
-      @for (o of organizers; track o.id) {
+      @for (o of organizers(); track o.id) {
       <article
         class="org-card paper"
         appReveal
@@ -609,3 +619,36 @@
 }
 
 <app-organizer-modal [organizer]="selectedOrganizer()" (close)="closeOrganizer()" />
+
+@if (selectedMemory(); as memory) {
+  <div
+    class="memory-lightbox"
+    (click)="closeMemory()"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="memory.title + ' memory'"
+  >
+    <article class="memory-lightbox-card" (click)="$event.stopPropagation()">
+      <header class="memory-lightbox-header">
+        <div class="memory-lightbox-meta">
+          <span>{{ memory.year }}</span>
+          @if (memory.album) {
+            <span>{{ memory.album }}</span>
+          }
+        </div>
+        <button type="button" class="memory-lightbox-close" (click)="closeMemory()" aria-label="Close memory">
+          <i class="ri-close-line" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="memory-lightbox-image-wrap">
+        <img [src]="memoryImage(memory)" [alt]="memory.title" (error)="onImageError($event)" />
+      </div>
+      <div class="memory-lightbox-caption">
+        <h2>{{ memory.title }}</h2>
+        @if (memory.caption || memory.description) {
+          <p>{{ memory.caption || memory.description }}</p>
+        }
+      </div>
+    </article>
+  </div>
+}

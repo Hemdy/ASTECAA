@@ -43,6 +43,7 @@ export class Navbar implements OnInit, AfterViewInit, OnDestroy {
 
   readonly scrolled = signal(false);
   readonly open = signal(false);
+  readonly activeNavIndex = signal(0);
 
   private routerSub: Subscription;
   private resizeObserver: ResizeObserver | null = null;
@@ -51,8 +52,10 @@ export class Navbar implements OnInit, AfterViewInit, OnDestroy {
     this.routerSub = this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe(() => {
+        this.syncActiveNavIndex();
         this.close();
       });
+    this.syncActiveNavIndex();
 
     effect(() => {
       const isOpen = this.open();
@@ -103,8 +106,10 @@ export class Navbar implements OnInit, AfterViewInit, OnDestroy {
         return start <= now && end >= now;
       });
       this.hasActiveElection.set(active);
+      this.syncActiveNavIndex();
     } catch {
       this.hasActiveElection.set(false);
+      this.syncActiveNavIndex();
     }
   }
 
@@ -129,6 +134,42 @@ export class Navbar implements OnInit, AfterViewInit, OnDestroy {
 
   toggle() {
     this.open.update((v) => !v);
+    if (this.open() && typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => this.centerActiveNavItem());
+    }
+  }
+
+  isNavNeighbor(index: number): boolean {
+    return Math.abs(index - this.activeNavIndex()) === 1;
+  }
+
+  isNavDistant(index: number): boolean {
+    return Math.abs(index - this.activeNavIndex()) > 1;
+  }
+
+  private syncActiveNavIndex(): void {
+    const currentPath = this.router.url.split(/[?#]/)[0];
+    const index = this.filteredNavItems().findIndex(
+      (item) => currentPath === item.path || (item.path !== '/' && currentPath.startsWith(`${item.path}/`)),
+    );
+    this.activeNavIndex.set(index < 0 ? 0 : index);
+  }
+
+  private centerActiveNavItem(): void {
+    const list = this.hostRef.nativeElement.querySelector('.drawer-nav-list');
+    if (!(list instanceof HTMLElement)) return;
+    const active = list.querySelector('.drawer-nav-item.active');
+    if (!(active instanceof HTMLElement)) return;
+
+    const listBounds = list.getBoundingClientRect();
+    const activeBounds = active.getBoundingClientRect();
+    const top =
+      list.scrollTop +
+      activeBounds.top -
+      listBounds.top -
+      (list.clientHeight - activeBounds.height) / 2;
+    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    list.scrollTo({ top, behavior });
   }
 
   close() {

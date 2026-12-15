@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, OnInit } from '@angular/core';
+import { Component, computed, inject, signal, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { RevealDirective } from '../../reveal.directive';
@@ -25,7 +25,7 @@ import type {
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
-export class Home implements OnInit {
+export class Home implements OnInit, OnDestroy {
   private eventsApi = inject(EventsApiService);
   private cmsApi = inject(CmsApiService);
 
@@ -86,8 +86,9 @@ export class Home implements OnInit {
   messagesPreview = signal<CmsCommunityMessage[]>([]);
   announcements = signal<CmsAnnouncement[]>([]);
 
-  organizers = ORGANIZERS;
+  organizers = computed(() => this.homepage()?.leadership ?? ORGANIZERS);
   selectedOrganizer = signal<Organizer | null>(null);
+  selectedMemory = signal<CmsGalleryItem | null>(null);
   rotations = [-3, 2, -1.5, 3, -2.5, 1.8, -2, 2.5];
 
   ngOnInit() {
@@ -107,6 +108,33 @@ export class Home implements OnInit {
 
   closeOrganizer(): void {
     this.selectedOrganizer.set(null);
+  }
+
+  openMemory(memory: CmsGalleryItem): void {
+    this.selectedMemory.set(memory);
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = 'hidden';
+    }
+  }
+
+  closeMemory(): void {
+    this.selectedMemory.set(null);
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = '';
+    }
+  }
+
+  @HostListener('window:keydown.escape')
+  onMemoryEscape(): void {
+    if (this.selectedMemory()) {
+      this.closeMemory();
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (typeof document !== 'undefined' && this.selectedMemory()) {
+      document.body.style.overflow = '';
+    }
   }
 
   private async loadAll(): Promise<void> {
@@ -202,5 +230,9 @@ export class Home implements OnInit {
     if (!img.src.endsWith('/images/empty/image-fallback.jpg')) {
       img.src = '/images/empty/image-fallback.jpg';
     }
+  }
+
+  memoryImage(memory: CmsGalleryItem): string {
+    return this.resolveEventImage(memory.url) || this.resolveEventImage(memory.thumb);
   }
 }

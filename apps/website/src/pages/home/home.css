@@ -673,6 +673,166 @@ app-countdown span.d-num {
   }
 }
 
+.memory-lightbox {
+   position: fixed;
+   inset: 0;
+   z-index: 2100;
+   display: grid;
+   place-items: center;
+   padding: clamp(12px, 4vw, 36px);
+   background: rgba(18, 12, 9, 0.84);
+   backdrop-filter: blur(7px);
+   animation: memoryLightboxFade 180ms ease-out;
+}
+
+.memory-lightbox-card {
+   width: min(100%, 980px);
+   max-height: min(92dvh, 960px);
+   display: flex;
+   flex-direction: column;
+   overflow: hidden;
+   border: 1px solid rgba(255, 255, 255, 0.16);
+   border-radius: 18px;
+   background: #17120f;
+   box-shadow: 0 28px 90px rgba(0, 0, 0, 0.45);
+   animation: memoryLightboxEnter 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.memory-lightbox-header {
+   min-height: 58px;
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 16px;
+   padding: 10px 16px;
+   color: #f8f2e7;
+   background: #f8f5f0;
+}
+
+.memory-lightbox-meta {
+   display: flex;
+   flex-wrap: wrap;
+   gap: 8px;
+   color: var(--c-brown-600);
+   font-size: 0.72rem;
+   font-weight: 700;
+   letter-spacing: 0.12em;
+   text-transform: uppercase;
+}
+
+.memory-lightbox-meta span + span::before {
+   content: "·";
+   margin-right: 8px;
+   color: var(--c-gold-600);
+}
+
+.memory-lightbox-close {
+   width: 40px;
+   height: 40px;
+   flex: 0 0 auto;
+   display: grid;
+   place-items: center;
+   border: 0;
+   border-radius: 50%;
+   color: var(--c-brown-700);
+   background: #eee8df;
+   cursor: pointer;
+   font-size: 1.45rem;
+   transition: background 160ms ease, transform 160ms ease;
+}
+
+.memory-lightbox-close:hover {
+   background: #e4d7c6;
+   transform: rotate(4deg);
+}
+
+.memory-lightbox-image-wrap {
+   min-height: 0;
+   display: grid;
+   place-items: center;
+   padding: 16px;
+   background: #17120f;
+}
+
+.memory-lightbox-image-wrap img {
+   display: block;
+   max-width: 100%;
+   max-height: min(66dvh, 720px);
+   object-fit: contain;
+   border-radius: 4px;
+}
+
+.memory-lightbox-caption {
+   padding: 8px clamp(18px, 4vw, 34px) 24px;
+   color: #f8f2e7;
+   text-align: center;
+}
+
+.memory-lightbox-caption h2 {
+   margin: 0 0 8px;
+   color: inherit;
+   font-family: var(--font-serif);
+   font-size: clamp(1.2rem, 3vw, 1.8rem);
+}
+
+.memory-lightbox-caption p {
+   max-width: 68ch;
+   margin: 0 auto;
+   color: rgba(248, 242, 231, 0.76);
+   line-height: 1.6;
+}
+
+@keyframes memoryLightboxFade {
+   from { opacity: 0; }
+   to { opacity: 1; }
+}
+
+@keyframes memoryLightboxEnter {
+   from { opacity: 0; transform: translateY(10px) scale(0.985); }
+   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 600px) {
+   .memory-lightbox {
+     padding: 0;
+   }
+
+   .memory-lightbox-card {
+     width: 100%;
+     height: 100%;
+     max-height: 100dvh;
+     border: 0;
+     border-radius: 0;
+   }
+
+   .memory-lightbox-header {
+     min-height: 62px;
+     padding: 10px 16px;
+   }
+
+   .memory-lightbox-image-wrap {
+     flex: 1 1 auto;
+     padding: 10px;
+   }
+
+   .memory-lightbox-image-wrap img {
+     max-height: 100%;
+   }
+
+   .memory-lightbox-caption {
+     padding-bottom: max(24px, env(safe-area-inset-bottom));
+   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .memory-lightbox,
+   .memory-lightbox-card,
+   .memory-lightbox-close {
+     animation: none;
+     transition: none;
+   }
+}
+
 .hero-scroll {
   position: absolute;
   bottom: 22px;
@@ -861,6 +1021,11 @@ app-countdown span.d-num {
     0 25px 55px rgba(55, 35, 25, 0.14);
 
   z-index: 5;
+}
+
+.mem-card:focus-visible {
+  outline: 3px solid var(--c-gold-500);
+  outline-offset: 4px;
 }
 
 

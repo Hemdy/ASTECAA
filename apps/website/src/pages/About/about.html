@@ -301,7 +301,7 @@
           </article>
         }
       } @else {
-        @for (o of organizers; track o.id) {
+        @for (o of organizers(); track o.id) {
           <article
             class="org-card paper"
             appReveal

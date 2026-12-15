@@ -16,6 +16,7 @@ import {
   adminNotifications,
   events,
 } from '@astec/database';
+import { DEFAULT_HOMEPAGE_LEADERS } from '@astec/types';
 import { DatabaseService } from '../database/database.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { AppError } from '../core/app-error.js';
@@ -807,13 +808,28 @@ export class CmsService {
     });
     const content = (row?.content as any) ?? null;
     if (!content) return null;
-    if (key === 'homepage' && content?.hero?.bgImage) {
+    if (key === 'homepage') {
+      const leadership = Array.isArray(content.leadership)
+        ? content.leadership
+        : DEFAULT_HOMEPAGE_LEADERS;
       return {
         ...content,
-        hero: {
-          ...content.hero,
-          bgImage: await this.storage.normalizeMediaUrl(content.hero.bgImage, null, requestOrigin),
-        },
+        ...(content.hero?.bgImage
+          ? {
+              hero: {
+                ...content.hero,
+                bgImage: await this.storage.normalizeMediaUrl(content.hero.bgImage, null, requestOrigin),
+              },
+            }
+          : {}),
+        leadership: await Promise.all(
+          leadership.map(async (leader: { photo?: string | null }) => ({
+            ...leader,
+            photo: leader.photo
+              ? await this.storage.normalizeMediaUrl(leader.photo, null, requestOrigin)
+              : '',
+          })),
+        ),
       };
     }
     return content;

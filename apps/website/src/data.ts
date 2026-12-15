@@ -1,3 +1,6 @@
+import { DEFAULT_HOMEPAGE_LEADERS } from '@astec/types';
+import type { CmsHomepageLeader } from '@astec/types';
+
 export interface EventItem {
   id: string;
   title: string;
@@ -57,14 +60,7 @@ export interface CommunityMessage {
   replies?: CommunityMessage[];
 }
 
-export interface Organizer {
-  id: string;
-  name: string;
-  role: string;
-  photo: string;
-  years: string;
-  bio: string;
-}
+export type Organizer = CmsHomepageLeader;
 
 export interface Milestone {
   year: string;
@@ -712,40 +708,7 @@ export const MESSAGES: CommunityMessage[] = [
 
 
 
-export const ORGANIZERS: Organizer[] = [
-  {
-    id: 'o1',
-    name: 'Chinedu Okafor',
-    role: 'National President',
-    photo: img('avatar-chinedu.jpg'),
-    years: '8 years',
-    bio: 'Chinedu is a dedicated ASTECAA leader who coordinates alumni activities and works to strengthen the association’s relationship with the school and its members.',
-  },
-  {
-    id: 'o2',
-    name: 'Lilian Ogechi Thomas',
-    role: 'National Secretary-General',
-    photo: img('avatar-imelda.jpg'),
-    years: '6 years',
-    bio: 'Lilian has served in alumni leadership and brings strong administrative and organizational experience to ASTECAA, helping coordinate communications, records, and association programmes.',
-  },
-  {
-    id: 'o3',
-    name: 'Leesi Stephanie Elekwa',
-    role: 'National Vice President',
-    photo: img('avatar-grace.jpg'),
-    years: '7 years',
-    bio: 'Leesi is passionate about alumni engagement and community building. She supports the executive council in coordinating members, programmes, and initiatives across the association.',
-  },
-  {
-    id: 'o4',
-    name: 'Emeka Nwosu',
-    role: 'National Treasurer',
-    photo: img('avatar-emmanuel.jpg'),
-    years: '5 years',
-    bio: 'Emeka oversees financial planning and accountability for the association, supporting ASTECAA programmes and ensuring responsible management of alumni resources.',
-  },
-];
+export const ORGANIZERS: Organizer[] = DEFAULT_HOMEPAGE_LEADERS;
 
 export const ABOUT_MILESTONES: Milestone[] = [
   {

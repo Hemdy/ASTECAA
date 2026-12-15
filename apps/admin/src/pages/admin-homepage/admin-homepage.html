@@ -16,6 +16,7 @@
   <button class="adm-tab" [class.active]="tab() === 'hero'" (click)="tab.set('hero')">Hero Banner</button>
   <button class="adm-tab" [class.active]="tab() === 'featured'" (click)="tab.set('featured')">Featured Event</button>
   <button class="adm-tab" [class.active]="tab() === 'sections'" (click)="tab.set('sections')">Sections</button>
+  <button class="adm-tab" [class.active]="tab() === 'leadership'" (click)="tab.set('leadership')">Leadership</button>
   <button class="adm-tab" [class.active]="tab() === 'footer'" (click)="tab.set('footer')">Footer</button>
 </div>
 
@@ -100,6 +101,86 @@
           </label>
         </div>
       }
+    </div>
+  </div>
+}
+
+@if (tab() === 'leadership') {
+  <div class="adm-card adm-card-pad">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px">
+      <div>
+        <div class="adm-field-label">Homepage Leadership</div>
+        <div class="adm-field-hint">Changes appear on the public homepage and About page after saving all changes.</div>
+      </div>
+      <button class="adm-btn adm-btn-secondary" type="button" (click)="startAddingLeader()">
+        <i class="ri-add-line"></i> Add leader
+      </button>
+    </div>
+
+    <div style="display: grid; gap: 10px; margin-bottom: 24px">
+      @for (leader of leadership(); track leader.id) {
+        <div class="adm-toggle-row">
+          <img
+            [src]="leader.photo || '/images/empty/avatar-fallback.jpg'"
+            [alt]="leader.name"
+            style="width: 52px; height: 52px; border-radius: 50%; object-fit: cover; flex: 0 0 auto"
+          />
+          <div class="adm-toggle-row-text">
+            <div class="adm-toggle-row-title">{{ leader.name }}</div>
+            <div class="adm-toggle-row-desc">{{ leader.role }}</div>
+          </div>
+          <button class="adm-btn adm-btn-secondary" type="button" (click)="editLeader(leader)">
+            <i class="ri-edit-line"></i> Edit
+          </button>
+          <button class="adm-btn adm-btn-danger" type="button" (click)="removeLeader(leader.id)" [attr.aria-label]="'Remove ' + leader.name">
+            <i class="ri-delete-bin-line"></i> Remove
+          </button>
+        </div>
+      } @empty {
+        <div class="adm-empty">No leaders have been added yet.</div>
+      }
+    </div>
+
+    <div style="border-top: 1px solid var(--adm-border, #e8e4de); padding-top: 20px">
+      <div class="adm-field-label" style="margin-bottom: 14px">
+        {{ editingLeaderId() ? 'Edit leader' : 'Add leader' }}
+      </div>
+      <div style="display: grid; gap: 16px">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
+          <div class="adm-field">
+            <label class="adm-field-label" for="leader-name">Name</label>
+            <input id="leader-name" class="adm-input" [(ngModel)]="leaderForm.name" required />
+          </div>
+          <div class="adm-field">
+            <label class="adm-field-label" for="leader-role">Position / Role</label>
+            <input id="leader-role" class="adm-input" [(ngModel)]="leaderForm.role" required />
+          </div>
+          <div class="adm-field">
+            <label class="adm-field-label" for="leader-years">Years of service</label>
+            <input id="leader-years" class="adm-input" [(ngModel)]="leaderForm.years" />
+          </div>
+        </div>
+        <app-adm-image-upload
+          label="Profile Image"
+          [(value)]="leaderForm.photo"
+          folder="homepage"
+          aspect="avatar"
+          placeholder="https://… or /images/…"
+          successMessage="Leader profile image uploaded."
+        />
+        <div class="adm-field">
+          <label class="adm-field-label" for="leader-bio">Biography</label>
+          <textarea id="leader-bio" class="adm-textarea" [(ngModel)]="leaderForm.bio" style="min-height: 100px"></textarea>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <button class="adm-btn adm-btn-primary" type="button" (click)="saveLeader()">
+            <i class="ri-check-line"></i> {{ editingLeaderId() ? 'Update leader' : 'Add leader to list' }}
+          </button>
+          @if (editingLeaderId()) {
+            <button class="adm-btn adm-btn-secondary" type="button" (click)="startAddingLeader()">Cancel edit</button>
+          }
+        </div>
+      </div>
     </div>
   </div>
 }

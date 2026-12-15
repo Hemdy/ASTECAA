@@ -16,6 +16,7 @@ import {
   mediaFolders,
   contactSubmissions,
 } from '@astec/database';
+import { DEFAULT_HOMEPAGE_LEADERS } from '@astec/types';
 import { DatabaseService } from './database.service.js';
 import { AuthService } from '../auth/auth.service.js';
 
@@ -340,6 +341,7 @@ export class BootstrapService implements OnApplicationBootstrap {
       await db.insert(siteContent).values({
         id: 'homepage',
         content: {
+          leadership: DEFAULT_HOMEPAGE_LEADERS,
           heroHeadline: 'Reconnect. Celebrate. Give Back.',
           heroSubheadline: 'The official digital home of ASTECAA alumni — connecting former students, celebrating our shared journey, and building a stronger future together.',
           heroTagline: 'ASTECAA · Alumni Association',
