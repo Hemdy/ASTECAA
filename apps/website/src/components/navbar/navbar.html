@@ -141,7 +141,7 @@
       </div>
     } -->
 
-    <nav class="drawer-nav-list" aria-label="Mobile main navigation">
+    <nav class="drawer-nav-list" aria-label="Mobile main navigation" (scroll)="onDrawerScroll()">
       @for (item of filteredNavItems(); track item.path; let i = $index) {
         <a
           [routerLink]="item.path"
@@ -150,7 +150,9 @@
           (click)="close()"
           class="drawer-nav-item"
           [class.nav-neighbor]="isNavNeighbor(i)"
+          [class.nav-far]="isNavFar(i)"
           [class.nav-distant]="isNavDistant(i)"
+          [class.nav-focused]="isNavFocused(i)"
         >
           <i [class]="item.icon" class="drawer-nav-icon" aria-hidden="true"></i>
           <span class="drawer-nav-label">{{ item.label }}</span>

@@ -776,9 +776,12 @@ button:focus-visible {
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
     margin: 0;
-    padding: 19.5dvh 24px 44dvh;
+    padding: 40dvh 24px 44dvh;
     scrollbar-width: none;
+    scroll-snap-type: y proximity;
   }
 
   .drawer-nav-list::-webkit-scrollbar {
@@ -805,23 +808,46 @@ button:focus-visible {
     line-height: 1.1;
     opacity: 0.22;
     transform: scale(0.72);
+    transform-origin: center;
     transition: color 0.2s ease, opacity 0.3s var(--ease), transform 0.3s var(--ease);
     animation: mobileNavItemIn 0.38s var(--ease) both;
+    scroll-snap-align: center;
   }
 
   .nav-mobile-drawer .drawer-nav-item.nav-neighbor:not(.active) {
     color: var(--c-brown-700);
-    opacity: 0.44;
-    transform: scale(0.78);
+    opacity: 0.56;
+    transform: scale(0.88);
+  }
+
+  .nav-mobile-drawer .drawer-nav-item.nav-far:not(.active) {
+    color: var(--c-brown-700);
+    opacity: 0.32;
+    transform: scale(0.76);
   }
 
   .nav-mobile-drawer .drawer-nav-item.nav-distant:not(.active) {
     color: var(--c-brown-700);
-    opacity: 0.22;
-    transform: scale(0.72);
+    opacity: 0.13;
+    transform: scale(0.64);
   }
 
-  .nav-mobile-drawer .drawer-nav-item.active {
+  .nav-mobile-drawer .drawer-nav-item.nav-focused {
+    color: var(--c-brown-700);
+    font-weight: 600;
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .nav-mobile-drawer .drawer-nav-item.active:not(.nav-focused) {
+    color: var(--c-brown-700);
+    background: transparent;
+    font-weight: 600;
+    opacity: 0.78;
+    transform: scale(0.88);
+  }
+
+  .nav-mobile-drawer .drawer-nav-item.active.nav-focused {
     color: var(--c-brown-700);
     background: transparent;
     font-weight: 600;

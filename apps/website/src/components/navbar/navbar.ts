@@ -44,9 +44,11 @@ export class Navbar implements OnInit, AfterViewInit, OnDestroy {
   readonly scrolled = signal(false);
   readonly open = signal(false);
   readonly activeNavIndex = signal(0);
+  readonly focusedNavIndex = signal(0);
 
   private routerSub: Subscription;
   private resizeObserver: ResizeObserver | null = null;
+  private focusFrame: number | null = null;
 
   constructor() {
     this.routerSub = this.router.events
@@ -123,6 +125,8 @@ export class Navbar implements OnInit, AfterViewInit, OnDestroy {
   onResize() {
     if (window.innerWidth > 1279 && this.open()) {
       this.close();
+    } else if (this.open()) {
+      this.onDrawerScroll();
     }
   }
 
@@ -136,16 +140,34 @@ export class Navbar implements OnInit, AfterViewInit, OnDestroy {
   toggle() {
     this.open.update((v) => !v);
     if (this.open() && typeof window !== 'undefined') {
+      this.focusedNavIndex.set(this.activeNavIndex());
       window.requestAnimationFrame(() => this.centerActiveNavItem());
     }
   }
 
   isNavNeighbor(index: number): boolean {
-    return Math.abs(index - this.activeNavIndex()) === 1;
+    return Math.abs(index - this.focusedNavIndex()) === 1;
+  }
+
+  isNavFar(index: number): boolean {
+    return Math.abs(index - this.focusedNavIndex()) === 2;
   }
 
   isNavDistant(index: number): boolean {
-    return Math.abs(index - this.activeNavIndex()) > 1;
+    return Math.abs(index - this.focusedNavIndex()) > 2;
+  }
+
+  isNavFocused(index: number): boolean {
+    return index === this.focusedNavIndex();
+  }
+
+  onDrawerScroll(): void {
+    if (!this.open() || typeof window === 'undefined' || this.focusFrame !== null) return;
+
+    this.focusFrame = window.requestAnimationFrame(() => {
+      this.focusFrame = null;
+      this.syncFocusedNavItem();
+    });
   }
 
   navPosition(): string {
@@ -164,8 +186,12 @@ export class Navbar implements OnInit, AfterViewInit, OnDestroy {
   private centerActiveNavItem(): void {
     const list = this.hostRef.nativeElement.querySelector('.drawer-nav-list');
     if (!(list instanceof HTMLElement)) return;
-    const active = list.querySelector('.drawer-nav-item.active');
+    const items = Array.from(list.querySelectorAll<HTMLElement>('.drawer-nav-item'));
+    const active = list.querySelector('.drawer-nav-item.active') as HTMLElement | null;
     if (!(active instanceof HTMLElement)) return;
+
+    const activeIndex = items.indexOf(active);
+    if (activeIndex >= 0) this.focusedNavIndex.set(activeIndex);
 
     const listBounds = list.getBoundingClientRect();
     const activeBounds = active.getBoundingClientRect();
@@ -176,6 +202,27 @@ export class Navbar implements OnInit, AfterViewInit, OnDestroy {
       (list.clientHeight - activeBounds.height) / 2;
     const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     list.scrollTo({ top, behavior });
+  }
+
+  private syncFocusedNavItem(): void {
+    const list = this.hostRef.nativeElement.querySelector('.drawer-nav-list');
+    if (!(list instanceof HTMLElement) || list.clientHeight === 0) return;
+
+    const items = Array.from(list.querySelectorAll<HTMLElement>('.drawer-nav-item'));
+    if (items.length === 0) return;
+
+    const focusPoint = list.scrollTop + list.clientHeight / 2;
+    let closestIndex = 0;
+    let closestDistance = Number.POSITIVE_INFINITY;
+    items.forEach((item, index) => {
+      const itemCenter = item.offsetTop + item.offsetHeight / 2;
+      const distance = Math.abs(itemCenter - focusPoint);
+      if (distance < closestDistance) {
+        closestIndex = index;
+        closestDistance = distance;
+      }
+    });
+    this.focusedNavIndex.set(closestIndex);
   }
 
   close() {
@@ -196,6 +243,10 @@ export class Navbar implements OnInit, AfterViewInit, OnDestroy {
     this.routerSub.unsubscribe();
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
+    if (this.focusFrame !== null && typeof window !== 'undefined') {
+      window.cancelAnimationFrame(this.focusFrame);
+      this.focusFrame = null;
+    }
     if (typeof document !== 'undefined') {
       document.body.classList.remove('nav-drawer-active');
       document.documentElement.classList.remove('nav-drawer-active');
