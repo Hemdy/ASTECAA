@@ -94,7 +94,7 @@
           </div>
         </div>
         <div class="pillar-item">
-          <div class="pillar-icon"><i class="ri-heart-hand-line"></i></div>
+          <div class="pillar-icon"><i class="ri-hand-heart-line"></i></div>
           <div class="pillar-content">
             <h4>Institutional Giving Back</h4>
             <p>Direct investment in scholarships, laboratory equipment, and campus infrastructure.</p>
@@ -238,19 +238,37 @@
 
     <!-- Milestones Interactive Grid -->
     <div class="milestones-grid" appReveal delay="120">
-      @for (m of filteredMilestones(); track m.year; let i = $index) {
-        <article class="milestone-card paper" [class.highlight]="m.year === '1993' || m.year === '1998' || m.year === '2023'">
-          <div class="milestone-card-top">
-            <span class="milestone-year-badge">{{ m.year }}</span>
-            <span class="milestone-index-tag">Chapter #{{ i + 1 }}</span>
-          </div>
-          <h3 class="milestone-title">{{ m.title }}</h3>
-          <p class="milestone-text">{{ m.text }}</p>
-          <div class="milestone-card-foot">
-            <span class="milestone-status-dot"></span>
-            <span class="milestone-foot-label">ASTECAA Archive</span>
-          </div>
-        </article>
+      @for (m of filteredMilestones(); track m.id; let i = $index) {
+        <button
+          type="button"
+          class="milestone-card"
+          [class.is-expanded]="expandedMilestone() === m.id"
+          [class.highlight]="m.year === '1993' || m.year === '1998' || m.year === '2023'"
+          [attr.aria-expanded]="expandedMilestone() === m.id"
+          [attr.aria-label]="(expandedMilestone() === m.id ? 'Collapse' : 'Read') + ' ' + m.title"
+          (click)="toggleMilestone(m.id)"
+        >
+          <img class="milestone-image" [src]="m.image" [alt]="m.title" loading="lazy" (error)="onImageError($event)" />
+          <span class="milestone-image-overlay"></span>
+          <span class="milestone-card-front">
+            <span class="milestone-card-top">
+              <span class="milestone-year-badge">{{ m.year }}</span>
+              <span class="milestone-index-tag">Chapter #{{ i + 1 }}</span>
+            </span>
+            <span class="milestone-title">{{ m.title }}</span>
+            <span class="milestone-text">{{ m.text }}</span>
+            <span class="milestone-card-hint"><i class="ri-arrow-up-line"></i> Read the full story</span>
+          </span>
+          <span class="milestone-card-expanded">
+            <span class="milestone-card-top">
+              <span class="milestone-year-badge">{{ m.year }}</span>
+              <span class="milestone-index-tag">ASTECAA Archive</span>
+            </span>
+            <span class="milestone-title">{{ m.title }}</span>
+            <span class="milestone-full-text">{{ m.text }}</span>
+            <span class="milestone-card-hint"><i class="ri-arrow-down-line"></i> Tap to close</span>
+          </span>
+        </button>
       }
     </div>
   </div>

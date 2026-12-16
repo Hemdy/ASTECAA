@@ -216,6 +216,7 @@
       <app-adm-image-upload
         label="Poster image"
         [(value)]="form.poster"
+        [uploadHandler]="uploadMedia"
         folder="events"
         aspect="portrait"
         placeholder="/images/event.jpg"
@@ -224,6 +225,7 @@
       <app-adm-image-upload
         label="Banner image"
         [(value)]="form.banner"
+        [uploadHandler]="uploadMedia"
         folder="events"
         aspect="landscape"
         placeholder="/images/event.jpg"
@@ -253,6 +255,7 @@
         <app-adm-image-upload
           label="Organizer photo"
           [(value)]="form.organizerPhoto"
+          [uploadHandler]="uploadMedia"
           folder="events"
           aspect="avatar"
           placeholder="https://… or /images/…"

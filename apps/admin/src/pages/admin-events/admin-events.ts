@@ -3,9 +3,9 @@ import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AdmModal } from '../../components/adm-modal/adm-modal';
 import { AdmConfirm } from '../../components/adm-confirm/adm-confirm';
-import { AdmImageUpload } from '../../components/adm-image-upload/adm-image-upload';
-import { ToastService } from '@astec/ui';
-import { EventsApiService, DashboardApiService } from '@astec/api-client';
+import { AdmImageUpload, ToastService } from '@astec/ui';
+import type { PreparedMediaPayload } from '@astec/ui';
+import { CmsApiService, EventsApiService, DashboardApiService } from '@astec/api-client';
 import type { CmsEvent, EventInput, EventScheduleItem, EventStatus } from '@astec/types';
 
 interface EventEditor {
@@ -65,6 +65,7 @@ const blankEditor = (): EventEditor => ({
 export class AdminEvents {
   private route = inject(ActivatedRoute);
   private toast = inject(ToastService);
+  private cmsApi = inject(CmsApiService);
   private eventsApi = inject(EventsApiService);
   private dashboardApi = inject(DashboardApiService);
 
@@ -79,6 +80,16 @@ export class AdminEvents {
   editing = signal(false);
   deleteTarget = signal<CmsEvent | null>(null);
   private pendingOpenId: string | null = null;
+
+  readonly uploadMedia = async (payload: PreparedMediaPayload, folder: string): Promise<string> => {
+    const result = await this.cmsApi.adminUploadMedia(
+      payload.dataUrl,
+      payload.name,
+      payload.mimeType,
+      folder,
+    );
+    return result.url;
+  };
 
   selectedIds = signal<string[]>([]);
   allSelected = computed(() => {

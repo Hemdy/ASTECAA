@@ -4,8 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { AdmModal } from '../../components/adm-modal/adm-modal';
 import { AdmConfirm } from '../../components/adm-confirm/adm-confirm';
-import { AdmImageUpload } from '../../components/adm-image-upload/adm-image-upload';
-import { ToastService } from '@astec/ui';
+import { AdmImageUpload, ToastService } from '@astec/ui';
+import type { PreparedMediaPayload } from '@astec/ui';
 import { CmsApiService } from '@astec/api-client';
 import type { CmsStory } from '@astec/types';
 
@@ -77,6 +77,16 @@ export class AdminStories implements OnInit {
     status: 'draft',
     body: '',
     cover: '/images/ASTECAA.jpg',
+  };
+
+  readonly uploadMedia = async (payload: PreparedMediaPayload, folder: string): Promise<string> => {
+    const result = await this.cmsApi.adminUploadMedia(
+      payload.dataUrl,
+      payload.name,
+      payload.mimeType,
+      folder,
+    );
+    return result.url;
   };
 
   counts = computed(() => ({

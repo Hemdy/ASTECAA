@@ -9,12 +9,14 @@ import { ORGANIZERS, Organizer } from '../../data';
 import { UiState } from '../../ui-state';
 import { getAstecApiUrl } from '@astec/config';
 import { EventsApiService, CmsApiService } from '@astec/api-client';
+import { DEFAULT_HOMEPAGE_HERO_SLIDES } from '@astec/types';
 import type {
   PublicEvent,
   CmsGalleryItem,
   CmsTimelineMilestone,
   CmsCommunityMessage,
   CmsHomepageSettings,
+  CmsHomepageHeroSlide,
   CmsAnnouncement,
 } from '@astec/types';
 
@@ -32,6 +34,35 @@ export class Home implements OnInit, OnDestroy {
   ui = new UiState();
   events = signal<PublicEvent[]>([]);
   homepage = signal<CmsHomepageSettings | null>(null);
+  heroSlideIndex = signal(0);
+  heroSlideChanging = signal(false);
+  private heroSlideTimer: number | null = null;
+  private heroTransitionTimeout: number | null = null;
+
+  heroSlides = computed<CmsHomepageHeroSlide[]>(() => {
+    const hero = this.homepage()?.hero;
+    const configured = hero?.slides ?? [];
+    return DEFAULT_HOMEPAGE_HERO_SLIDES.map((defaultSlide, index) => {
+      const legacySlide = index === 0
+        ? {
+            headline: hero?.headline || defaultSlide.headline,
+            subheadline: hero?.subheadline || defaultSlide.subheadline,
+            tagline: hero?.tagline || defaultSlide.tagline,
+            bgImage: hero?.bgImage || defaultSlide.bgImage,
+          }
+        : {};
+      return {
+        ...defaultSlide,
+        ...legacySlide,
+        ...configured[index],
+        id: configured[index]?.id || defaultSlide.id,
+      };
+    });
+  });
+
+  activeHeroSlide = computed(
+    () => this.heroSlides()[this.heroSlideIndex()] ?? DEFAULT_HOMEPAGE_HERO_SLIDES[0],
+  );
 
   featured = computed(() => {
     const list = this.events();
@@ -45,7 +76,7 @@ export class Home implements OnInit, OnDestroy {
 
   featuredBanner = computed(() => {
     return (
-      this.resolveEventImage(this.homepage()?.hero?.bgImage) ||
+      this.resolveEventImage(this.activeHeroSlide().bgImage) ||
       this.resolveEventImage(this.featured()?.banner) ||
       this.resolveEventImage(this.featured()?.poster) ||
       '/images/empty/image-fallback.jpg'
@@ -93,6 +124,30 @@ export class Home implements OnInit, OnDestroy {
 
   ngOnInit() {
     void this.loadAll();
+    if (
+      typeof window !== 'undefined' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      this.heroSlideTimer = window.setInterval(() => {
+        this.showHeroSlide((this.heroSlideIndex() + 1) % this.heroSlides().length);
+      }, 7000);
+    }
+  }
+
+  showHeroSlide(index: number): void {
+    if (index === this.heroSlideIndex()) return;
+
+    this.heroSlideIndex.set(index);
+    this.heroSlideChanging.set(true);
+    if (typeof window !== 'undefined') {
+      if (this.heroTransitionTimeout !== null) {
+        window.clearTimeout(this.heroTransitionTimeout);
+      }
+      this.heroTransitionTimeout = window.setTimeout(() => {
+        this.heroSlideChanging.set(false);
+        this.heroTransitionTimeout = null;
+      }, 750);
+    }
   }
 
   isSectionEnabled(id: string): boolean {
@@ -132,6 +187,10 @@ export class Home implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (typeof window !== 'undefined') {
+      if (this.heroSlideTimer !== null) window.clearInterval(this.heroSlideTimer);
+      if (this.heroTransitionTimeout !== null) window.clearTimeout(this.heroTransitionTimeout);
+    }
     if (typeof document !== 'undefined' && this.selectedMemory()) {
       document.body.style.overflow = '';
     }

@@ -5,7 +5,7 @@ import { DatePipe } from '@angular/common';
 import { ToastService } from '@astec/ui';
 import { CmsApiService } from '@astec/api-client';
 import type { CmsMediaItem } from '@astec/types';
-import { formatFileSize, prepareMediaUploadPayload } from '../../shared/media-upload.util';
+import { formatFileSize, prepareMediaUploadPayload } from '@astec/ui';
 
 interface QueuedMediaFile {
   file: File;

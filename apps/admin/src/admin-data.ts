@@ -991,6 +991,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     section: 'Content',
     items: [
       { label: 'Events', path: '/admin/events', icon: 'ri-calendar-event-line', countKey: 'events', showZero: true },
+      { label: 'Historical Milestones', path: '/admin/milestones', icon: 'ri-timeline-view' },
       { label: 'Gallery', path: '/admin/gallery', icon: 'ri-image-line' },
       { label: 'Stories', path: '/admin/stories', icon: 'ri-article-line' },
       { label: 'Comments', path: '/admin/comments', icon: 'ri-chat-3-line', countKey: 'pendingComments' },

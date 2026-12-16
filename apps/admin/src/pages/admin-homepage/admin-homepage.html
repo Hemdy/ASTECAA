@@ -23,18 +23,37 @@
 @if (tab() === 'hero') {
   <div class="adm-card adm-card-pad">
     <div style="display: grid; gap: 16px">
-      <div class="adm-field">
-        <label class="adm-field-label">Headline</label>
-        <input class="adm-input" [(ngModel)]="hero.headline" />
-      </div>
-      <div class="adm-field">
-        <label class="adm-field-label">Subheadline</label>
-        <input class="adm-input" [(ngModel)]="hero.subheadline" />
-      </div>
-      <div class="adm-field">
-        <label class="adm-field-label">Tagline (small text)</label>
-        <input class="adm-input" [(ngModel)]="hero.tagline" />
-      </div>
+      @for (slide of heroSlides; track slide.id; let i = $index) {
+        <div style="display: grid; gap: 14px; padding: 18px; border: 1px solid var(--adm-border, #e8e4de); border-radius: 12px">
+          <div class="adm-field-label">Slide {{ i + 1 }}</div>
+          <div class="adm-field">
+            <label class="adm-field-label" [for]="'hero-tagline-' + i">Tagline</label>
+            <input [id]="'hero-tagline-' + i" class="adm-input" [(ngModel)]="slide.tagline" [name]="'heroTagline' + i" />
+          </div>
+          <div class="adm-field">
+            <label class="adm-field-label" [for]="'hero-headline-' + i">Headline</label>
+            <input [id]="'hero-headline-' + i" class="adm-input" [(ngModel)]="slide.headline" [name]="'heroHeadline' + i" />
+          </div>
+          <div class="adm-field">
+            <label class="adm-field-label" [for]="'hero-subheadline-' + i">Description</label>
+            <textarea
+              [id]="'hero-subheadline-' + i"
+              class="adm-textarea"
+              [(ngModel)]="slide.subheadline"
+              [name]="'heroSubheadline' + i"
+              rows="3"
+            ></textarea>
+          </div>
+          <app-adm-image-upload
+            [label]="'Slide ' + (i + 1) + ' background image'"
+            [(value)]="slide.bgImage"
+            [uploadHandler]="uploadMedia"
+            folder="homepage"
+            aspect="landscape"
+            successMessage="Hero slide image uploaded."
+          />
+        </div>
+      }
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
         <div class="adm-field">
           <label class="adm-field-label">Primary Button Text</label>
@@ -45,14 +64,6 @@
           <input class="adm-input" [(ngModel)]="hero.secondaryBtn" />
         </div>
       </div>
-      <app-adm-image-upload
-        label="Background Image"
-        [(value)]="hero.bgImage"
-        folder="homepage"
-        aspect="landscape"
-        placeholder="https://… or /images/…"
-        successMessage="Hero background uploaded."
-      />
     </div>
   </div>
 }
@@ -163,6 +174,7 @@
         <app-adm-image-upload
           label="Profile Image"
           [(value)]="leaderForm.photo"
+          [uploadHandler]="uploadMedia"
           folder="homepage"
           aspect="avatar"
           placeholder="https://… or /images/…"

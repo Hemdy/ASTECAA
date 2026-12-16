@@ -511,42 +511,48 @@
 }
 
 .milestone-card {
-  padding: 26px 24px;
+  min-height: 360px;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
   border-radius: var(--r-md);
-  border-top: 3px solid var(--c-gold-400);
-  display: flex;
-  flex-direction: column;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
   position: relative;
+  display: block;
+  isolation: isolate;
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: var(--c-bg-100);
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.35s ease, box-shadow 0.35s ease, min-height 0.45s ease;
 }
 
 .milestone-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-5px);
   box-shadow: var(--shadow-md);
 }
 
-.milestone-card.highlight {
-  border-top: 3px solid var(--c-burgundy-600);
-  background: linear-gradient(180deg, rgba(232, 221, 197, 0.35) 0%, var(--c-bg-100) 100%);
+.milestone-card:focus-visible {
+  outline: 3px solid var(--c-gold-500);
+  outline-offset: 4px;
 }
 
 .milestone-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  gap: 12px;
 }
 
 .milestone-year-badge {
   font-family: var(--font-cinzel);
   font-weight: 700;
-  font-size: 1.55rem;
-  color: var(--c-burgundy-600);
+  font-size: 1.5rem;
+  color: var(--c-gold-300);
   line-height: 1;
-}
-
-.milestone-card.highlight .milestone-year-badge {
-  color: var(--c-burgundy-700);
 }
 
 .milestone-index-tag {
@@ -554,52 +560,197 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-weight: 700;
-  color: var(--c-gold-700);
-  background: rgba(196, 154, 69, 0.12);
-  padding: 4px 10px;
+  color: rgba(255, 255, 255, 0.88);
+  background: rgba(24, 18, 13, 0.35);
+  padding: 6px 10px;
   border-radius: 999px;
 }
 
-.milestone-title {
-  font-size: 1.18rem;
+.milestone-image,
+.milestone-image-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.milestone-image {
+  z-index: -2;
+  object-fit: cover;
+  transition: transform 0.8s ease, opacity 0.55s ease;
+}
+
+.milestone-image-overlay {
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    rgba(22, 16, 12, 0.06) 0%,
+    rgba(22, 16, 12, 0.08) 35%,
+    rgba(22, 16, 12, 0.88) 100%
+  );
+  transition: opacity 0.45s ease;
+}
+
+.milestone-card:hover .milestone-image {
+  transform: scale(1.045);
+}
+
+.milestone-card::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: '';
+  opacity: 0;
+  background:
+    radial-gradient(circle at 90% 8%, rgba(196, 154, 69, 0.12), transparent 38%),
+    linear-gradient(145deg, rgba(250, 246, 235, 0.98), rgba(235, 222, 194, 0.98));
+  transition: opacity 0.45s ease;
+}
+
+.milestone-card-front,
+.milestone-card-expanded {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.milestone-card-front {
+  color: #fff;
+}
+
+.milestone-card-expanded {
+  gap: 12px;
+  overflow-y: auto;
+  opacity: 0;
+  transform: translateY(28px);
+  pointer-events: none;
   color: var(--c-brown-700);
-  margin: 0 0 10px;
+  scrollbar-color: var(--c-gold-500) transparent;
+}
+
+.milestone-title {
+  display: block;
+  margin: auto 0 8px;
+  color: inherit;
+  font-family: var(--font-cinzel);
+  font-size: 1.28rem;
   line-height: 1.35;
 }
 
 .milestone-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   font-size: 0.92rem;
   line-height: 1.6;
-  color: var(--c-ink-soft);
-  margin: 0 0 20px;
-  flex-grow: 1;
+  color: rgba(255, 255, 255, 0.88);
+  text-overflow: ellipsis;
 }
 
-.milestone-card-foot {
+.milestone-full-text {
+  display: block;
+  padding-right: 4px;
+  color: var(--c-ink-soft);
+  font-size: 0.94rem;
+  line-height: 1.72;
+}
+
+.milestone-card-hint {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding-top: 14px;
-  border-top: 1px dashed var(--c-paper-300);
-}
-
-.milestone-status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--c-gold-500);
-}
-
-.milestone-card.highlight .milestone-status-dot {
-  background: var(--c-burgundy-600);
-}
-
-.milestone-foot-label {
-  font-size: 0.76rem;
-  letter-spacing: 0.06em;
+  gap: 7px;
+  margin-top: 16px;
+  color: var(--c-gold-300);
+  font-size: 0.73rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--c-muted);
-  font-weight: 600;
+}
+
+.milestone-card-expanded .milestone-card-hint {
+  margin-top: auto;
+  padding-top: 12px;
+  color: var(--c-burgundy-600);
+}
+
+.milestone-card-expanded .milestone-year-badge {
+  color: var(--c-burgundy-600);
+}
+
+.milestone-card-expanded .milestone-index-tag {
+  background: rgba(196, 154, 69, 0.14);
+  color: var(--c-brown-700);
+}
+
+.milestone-card-expanded .milestone-title {
+  margin: 0;
+}
+
+.milestone-card.is-expanded {
+  min-height: 410px;
+  transform: translateY(-8px);
+  border-color: rgba(196, 154, 69, 0.45);
+  box-shadow: 0 18px 40px rgba(44, 30, 20, 0.18);
+}
+
+.milestone-card.is-expanded::before {
+  opacity: 1;
+}
+
+.milestone-card.is-expanded .milestone-image {
+  opacity: 0;
+  transform: scale(1.08);
+}
+
+.milestone-card.is-expanded .milestone-image-overlay {
+  opacity: 0;
+}
+
+.milestone-card.is-expanded .milestone-card-front {
+  opacity: 0;
+  transform: translateY(-24px);
+  pointer-events: none;
+}
+
+.milestone-card.is-expanded .milestone-card-expanded {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+@media (max-width: 640px) {
+  .milestones-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .milestone-card {
+    min-height: 320px;
+  }
+
+  .milestone-card.is-expanded {
+    min-height: 380px;
+  }
+
+  .milestone-card-front,
+  .milestone-card-expanded {
+    padding: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .milestone-card,
+  .milestone-card::before,
+  .milestone-image,
+  .milestone-image-overlay,
+  .milestone-card-front,
+  .milestone-card-expanded {
+    transition-duration: 0.01ms;
+  }
 }
 
 /* ---------- 5. Archival Provenance Quote ---------- */

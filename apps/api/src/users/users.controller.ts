@@ -14,11 +14,21 @@ import type { Request } from 'express';
 import { eq } from 'drizzle-orm';
 import { roles, userRoles } from '@astec/database';
 import { AppError } from '../core/app-error.js';
+import { getRequestOrigin } from '../core/request-origin.js';
 import { AuthService } from '../auth/auth.service.js';
 import { AdminGuard } from '../auth/admin.guard.js';
 import { RequirePermissions } from '../auth/permissions.decorator.js';
 import { DatabaseService } from '../database/database.service.js';
+import { StorageService } from '../storage/storage.service.js';
 import { UsersService } from './users.service.js';
+
+const MAX_PROFILE_IMAGE_BYTES = 3 * 1024 * 1024;
+const PROFILE_IMAGE_TYPES: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
 
 @Controller('api')
 export class UsersController {
@@ -26,6 +36,7 @@ export class UsersController {
     private readonly auth: AuthService,
     private readonly users: UsersService,
     private readonly database: DatabaseService,
+    private readonly storage: StorageService,
   ) {}
 
   // --- Public / Initial Setup Route ---
@@ -130,6 +141,71 @@ export class UsersController {
   ) {
     const identity = await this.getAuthenticatedIdentity(request);
     return this.users.updateProfile(identity.id, body);
+  }
+
+  @Post('v1/profile/avatar')
+  async uploadProfileAvatar(
+    @Req() request: Request,
+    @Body() body: { file?: string; name?: string; type?: string },
+  ) {
+    const identity = await this.getAuthenticatedIdentity(request);
+    if (!body.file || !body.name) {
+      throw new AppError(400, 'Image data and file name are required.', 'INVALID_INPUT');
+    }
+
+    const match = body.file.match(/^data:([^;,]+);base64,([\s\S]+)$/);
+    if (!match) {
+      throw new AppError(400, 'A base64 image data URL is required.', 'INVALID_INPUT');
+    }
+
+    const mimeType = match[1].trim().toLowerCase();
+    const extension = PROFILE_IMAGE_TYPES[mimeType];
+    if (!extension) {
+      throw new AppError(400, 'Upload a JPEG, PNG, WebP, or GIF image.', 'INVALID_IMAGE_TYPE');
+    }
+    if (body.type && body.type.trim().toLowerCase() !== mimeType) {
+      throw new AppError(400, 'The image type does not match its uploaded data.', 'INVALID_IMAGE_TYPE');
+    }
+
+    const base64 = match[2].replace(/\s+/g, '');
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64) || base64.length % 4 !== 0) {
+      throw new AppError(400, 'The uploaded image data is invalid.', 'INVALID_INPUT');
+    }
+
+    const buffer = Buffer.from(base64, 'base64');
+    if (buffer.length === 0) {
+      throw new AppError(400, 'The uploaded image is empty.', 'INVALID_INPUT');
+    }
+    if (buffer.length > MAX_PROFILE_IMAGE_BYTES) {
+      throw new AppError(413, 'Profile images must be 3 MB or smaller.', 'UPLOAD_TOO_LARGE');
+    }
+    if (!this.hasValidImageSignature(buffer, mimeType)) {
+      throw new AppError(400, 'The uploaded file is not a valid image of the declared type.', 'INVALID_IMAGE_CONTENT');
+    }
+
+    const image = await this.storage.upload(
+      buffer,
+      `profile-avatar.${extension}`,
+      mimeType,
+      'member-avatars',
+      getRequestOrigin(request),
+    );
+    return { url: image.url };
+  }
+
+  private hasValidImageSignature(buffer: Buffer, mimeType: string): boolean {
+    switch (mimeType) {
+      case 'image/jpeg':
+        return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+      case 'image/png':
+        return buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+      case 'image/webp':
+        return buffer.length >= 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP';
+      case 'image/gif':
+        return buffer.length >= 6 && ['GIF87a', 'GIF89a'].includes(buffer.toString('ascii', 0, 6));
+      default:
+        return false;
+    }
   }
 
   // --- Admin User Management ---

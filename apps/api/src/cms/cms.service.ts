@@ -812,16 +812,34 @@ export class CmsService {
       const leadership = Array.isArray(content.leadership)
         ? content.leadership
         : DEFAULT_HOMEPAGE_LEADERS;
+      const sourceHero = {
+        headline: content.heroHeadline,
+        subheadline: content.heroSubheadline,
+        tagline: content.heroTagline,
+        primaryBtn: content.heroPrimaryBtn,
+        secondaryBtn: content.heroSecondaryBtn,
+        bgImage: content.heroBgImage,
+        ...content.hero,
+      };
+      const slides = Array.isArray(sourceHero.slides)
+        ? await Promise.all(
+            sourceHero.slides.map(async (slide: { bgImage?: string | null }) => ({
+              ...slide,
+              bgImage: slide.bgImage
+                ? await this.storage.normalizeMediaUrl(slide.bgImage, null, requestOrigin)
+                : '',
+            })),
+          )
+        : [];
       return {
         ...content,
-        ...(content.hero?.bgImage
-          ? {
-              hero: {
-                ...content.hero,
-                bgImage: await this.storage.normalizeMediaUrl(content.hero.bgImage, null, requestOrigin),
-              },
-            }
-          : {}),
+        hero: {
+          ...sourceHero,
+          bgImage: sourceHero.bgImage
+            ? await this.storage.normalizeMediaUrl(sourceHero.bgImage, null, requestOrigin)
+            : '',
+          slides,
+        },
         leadership: await Promise.all(
           leadership.map(async (leader: { photo?: string | null }) => ({
             ...leader,

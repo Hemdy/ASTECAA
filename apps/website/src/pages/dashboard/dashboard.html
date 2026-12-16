@@ -397,14 +397,16 @@
             </div>
 
             <div class="form-group">
-              <label>Avatar Photo URL</label>
-              <input
-                type="url"
-                [(ngModel)]="profileForm.avatarUrl"
-                name="avatarUrl"
-                placeholder="https://... or /images/..."
+              <app-adm-image-upload
+                label="Profile photo"
+                [(value)]="profileForm.avatarUrl"
+                [uploadHandler]="uploadProfileAvatar"
+                [allowUrlInput]="false"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                aspect="avatar"
+                hint="JPEG, PNG, WebP, or GIF up to 3 MB"
+                successMessage="Profile image uploaded."
               />
-              <span class="field-hint">Paste an image link or leave blank to use the default portrait.</span>
             </div>
 
             <div class="form-group">

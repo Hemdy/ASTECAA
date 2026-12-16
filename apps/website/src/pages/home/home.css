@@ -86,6 +86,38 @@ img {
   animation: slowZoom 24s ease-in-out infinite alternate;
 }
 
+.hero-slide-changing .hero-img {
+  animation: heroSlideReveal 0.75s ease both;
+}
+
+.hero-slide-changing .hero-eyebrow,
+.hero-slide-changing .hero-title,
+.hero-slide-changing .hero-lede {
+  animation: heroTextReveal 0.65s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+@keyframes heroSlideReveal {
+  from {
+    opacity: 0.35;
+    transform: scale(1.035);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes heroTextReveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .hero-veil {
   position: absolute;
   inset: 0;
@@ -174,6 +206,52 @@ img {
 
 .hero-actions .btn {
   min-height: 48px;
+}
+
+.hero-slide-indicators {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 24px;
+}
+
+.hero-slide-indicator {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(248, 243, 232, 0.44);
+  cursor: pointer;
+  transition: width 0.3s ease, background-color 0.3s ease, transform 0.3s ease;
+}
+
+.hero-slide-indicator:hover {
+  transform: scale(1.15);
+  background: rgba(248, 243, 232, 0.75);
+}
+
+.hero-slide-indicator.active {
+  width: 30px;
+  background: var(--c-gold-300);
+}
+
+.hero-slide-indicator:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide-changing .hero-img,
+  .hero-slide-changing .hero-eyebrow,
+  .hero-slide-changing .hero-title,
+  .hero-slide-changing .hero-lede {
+    animation: none;
+  }
+
+  .hero-slide-indicator {
+    transition-duration: 0.01ms;
+  }
 }
 
 .hero-outline {

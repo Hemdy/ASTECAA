@@ -1153,7 +1153,7 @@
 
 .election-banner-action .btn-primary {
   background: var(--c-gold-500, #c49a45);
-  color: #1a120b;
+  /* color: #1a120b; */
   font-weight: 700;
   padding: 12px 24px;
   border-radius: 999px;

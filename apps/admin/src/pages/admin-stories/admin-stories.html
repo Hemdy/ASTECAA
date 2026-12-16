@@ -171,6 +171,7 @@
       <app-adm-image-upload
         label="Featured Cover Image"
         [(value)]="form.cover"
+        [uploadHandler]="uploadMedia"
         folder="stories"
         aspect="landscape"
         placeholder="https://… or /images/…"

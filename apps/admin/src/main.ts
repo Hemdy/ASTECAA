@@ -13,6 +13,7 @@ import { AdminUsers } from './pages/admin-users/admin-users';
 import { AdminContact } from './pages/admin-contact/admin-contact';
 import { AdminAnnouncements } from './pages/admin-announcements/admin-announcements';
 import { AdminHomepage } from './pages/admin-homepage/admin-homepage';
+import { AdminMilestones } from './pages/admin-milestones/admin-milestones';
 import { AdminMedia } from './pages/admin-media/admin-media';
 import { AdminSettings } from './pages/admin-settings/admin-settings';
 import { AdminRoles } from './pages/admin-roles/admin-roles';
@@ -45,6 +46,7 @@ bootstrapApplication(AdminApp, {
           { path: 'registrations', component: AdminUsers },
           { path: 'contact', component: AdminContact },
           { path: 'homepage', component: AdminHomepage },
+          { path: 'milestones', component: AdminMilestones },
           { path: 'media', component: AdminMedia },
           { path: 'settings', component: AdminSettings },
           { path: 'roles', component: AdminRoles },

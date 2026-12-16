@@ -1,0 +1,123 @@
+<div class="adm-toolbar">
+  <div>
+    <div class="adm-section-title">Historical Milestones</div>
+    <div class="adm-section-sub">Manage the years, stories, and images shown on the public About page.</div>
+  </div>
+  <button class="adm-btn adm-btn-primary" style="margin-left: auto" type="button" (click)="startAdding()">
+    <i class="ri-add-line"></i> Add milestone
+  </button>
+</div>
+
+<div class="adm-card adm-card-pad" style="margin-bottom: 20px">
+  @if (loading()) {
+    <div class="adm-empty">
+      <div class="adm-empty-ico"><i class="ri-loader-4-line ri-spin"></i></div>
+      <p>Loading historical milestones…</p>
+    </div>
+  } @else if (milestones().length === 0) {
+    <div class="adm-empty">
+      <div class="adm-empty-ico"><i class="ri-time-line"></i></div>
+      <p>No historical milestones have been added.</p>
+    </div>
+  } @else {
+    <div style="display: grid; gap: 12px">
+      @for (milestone of milestones(); track milestone.id) {
+        <div class="adm-toggle-row">
+          <img
+            [src]="milestone.imageUrl || milestone.image || '/images/empty/image-fallback.jpg'"
+            [alt]="milestone.title"
+            style="width: 76px; height: 58px; flex: 0 0 auto; border-radius: 8px; object-fit: cover"
+          />
+          <div class="adm-toggle-row-text">
+            <div class="adm-toggle-row-title">{{ milestone.year }} · {{ milestone.title }}</div>
+            <div class="adm-toggle-row-desc">{{ milestone.story || milestone.description }}</div>
+          </div>
+          <button class="adm-btn adm-btn-secondary" type="button" (click)="edit(milestone)">
+            <i class="ri-edit-line"></i> Edit
+          </button>
+          <button
+            class="adm-btn adm-btn-danger"
+            type="button"
+            (click)="pendingDelete.set(milestone)"
+            [attr.aria-label]="'Delete ' + milestone.title"
+          >
+            <i class="ri-delete-bin-line"></i> Delete
+          </button>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+@if (formOpen()) {
+  <div class="adm-card adm-card-pad">
+    <div class="adm-field-label" style="margin-bottom: 16px">
+      {{ editingId() ? 'Edit milestone' : 'Add milestone' }}
+    </div>
+
+    <div style="display: grid; gap: 16px">
+      <div style="display: grid; grid-template-columns: minmax(120px, 220px) 1fr; gap: 16px">
+        <div class="adm-field">
+          <label class="adm-field-label" for="milestone-year">Year</label>
+          <input
+            id="milestone-year"
+            class="adm-input"
+            type="number"
+            min="1"
+            max="9999"
+            [(ngModel)]="form.year"
+            name="year"
+          />
+        </div>
+        <div class="adm-field">
+          <label class="adm-field-label" for="milestone-title">Title</label>
+          <input id="milestone-title" class="adm-input" [(ngModel)]="form.title" name="title" />
+        </div>
+      </div>
+
+      <div class="adm-field">
+        <label class="adm-field-label" for="milestone-story">Description</label>
+        <textarea
+          id="milestone-story"
+          class="adm-textarea"
+          [(ngModel)]="form.story"
+          name="story"
+          rows="5"
+          placeholder="Describe this milestone…"
+        ></textarea>
+      </div>
+
+      <app-adm-image-upload
+        label="Milestone image"
+        [(value)]="form.imageUrl"
+        [uploadHandler]="uploadMedia"
+        folder="timeline"
+        aspect="landscape"
+        hint="Upload an image for this milestone, or paste an existing image URL."
+        successMessage="Milestone image uploaded."
+      />
+
+      <div style="display: flex; flex-wrap: wrap; gap: 10px">
+        <button class="adm-btn adm-btn-primary" type="button" (click)="save()" [disabled]="saving()">
+          @if (saving()) {
+            <i class="ri-loader-4-line ri-spin"></i> Saving…
+          } @else {
+            <i class="ri-save-line"></i> {{ editingId() ? 'Update milestone' : 'Add milestone' }}
+          }
+        </button>
+        <button class="adm-btn adm-btn-secondary" type="button" (click)="cancelEdit()" [disabled]="saving()">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (pendingDelete(); as milestone) {
+  <app-adm-confirm
+    [message]="'Delete “' + milestone.title + '” (' + milestone.year + ')? This cannot be undone.'"
+    confirmLabel="Delete milestone"
+    (confirm)="deletePending()"
+    (cancel)="pendingDelete.set(null)"
+  ></app-adm-confirm>
+}

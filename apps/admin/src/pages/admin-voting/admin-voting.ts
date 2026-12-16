@@ -3,9 +3,9 @@ import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AdmModal } from '../../components/adm-modal/adm-modal';
 import { AdmConfirm } from '../../components/adm-confirm/adm-confirm';
-import { AdmImageUpload } from '../../components/adm-image-upload/adm-image-upload';
-import { ToastService } from '@astec/ui';
-import { VotingService, Election, Position, Candidate } from '@astec/api-client';
+import { AdmImageUpload, ToastService } from '@astec/ui';
+import type { PreparedMediaPayload } from '@astec/ui';
+import { CmsApiService, VotingService, Election, Position, Candidate } from '@astec/api-client';
 
 @Component({
   selector: 'app-admin-voting',
@@ -17,6 +17,7 @@ export class AdminVoting {
   private route = inject(ActivatedRoute);
   private toast = inject(ToastService);
   private voting = inject(VotingService);
+  private cmsApi = inject(CmsApiService);
   private pendingElectionId: string | null = null;
 
   elections = signal<Election[]>([]);
@@ -43,6 +44,16 @@ export class AdminVoting {
   electionForm: Partial<Election> = {};
   positionForm: Partial<Position> = {};
   candidateForm: Partial<Candidate> & { position_id?: string } = {};
+
+  readonly uploadMedia = async (payload: PreparedMediaPayload, folder: string): Promise<string> => {
+    const result = await this.cmsApi.adminUploadMedia(
+      payload.dataUrl,
+      payload.name,
+      payload.mimeType,
+      folder,
+    );
+    return result.url;
+  };
 
   filtered = computed(() => {
     const q = this.query().toLowerCase();

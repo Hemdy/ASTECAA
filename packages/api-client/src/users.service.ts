@@ -81,6 +81,13 @@ export class UsersApiService {
     });
   }
 
+  async uploadProfileAvatar(file: string, name: string, type: string): Promise<{ url: string }> {
+    return this.request<{ url: string }>('/api/v1/profile/avatar', {
+      method: 'POST',
+      body: JSON.stringify({ file, name, type }),
+    });
+  }
+
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const headers = new Headers(init.headers);
     if (init.body) {

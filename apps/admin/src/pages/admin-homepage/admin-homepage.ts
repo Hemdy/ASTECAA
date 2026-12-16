@@ -1,10 +1,10 @@
 import { Component, signal, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AdmImageUpload } from '../../components/adm-image-upload/adm-image-upload';
-import { ToastService } from '@astec/ui';
+import { AdmImageUpload, ToastService } from '@astec/ui';
+import type { PreparedMediaPayload } from '@astec/ui';
 import { CmsApiService, EventsApiService } from '@astec/api-client';
-import { DEFAULT_HOMEPAGE_LEADERS } from '@astec/types';
-import type { CmsHomepageLeader, CmsHomepageSettings, CmsEvent } from '@astec/types';
+import { DEFAULT_HOMEPAGE_HERO_SLIDES, DEFAULT_HOMEPAGE_LEADERS } from '@astec/types';
+import type { CmsHomepageHeroSlide, CmsHomepageLeader, CmsHomepageSettings, CmsEvent } from '@astec/types';
 
 interface HomeSection {
   id: string;
@@ -45,7 +45,18 @@ export class AdminHomepage implements OnInit {
     tagline: 'ASTECAA · Alumni Association',
     primaryBtn: 'Explore Upcoming Events',
     secondaryBtn: 'Discover ASTECAA',
-    bgImage: '/images/empty/image-fallback.jpg',
+    bgImage: '/images/background.avif',
+  };
+  heroSlides: CmsHomepageHeroSlide[] = DEFAULT_HOMEPAGE_HERO_SLIDES.map((slide) => ({ ...slide }));
+
+  readonly uploadMedia = async (payload: PreparedMediaPayload, folder: string): Promise<string> => {
+    const result = await this.cmsApi.adminUploadMedia(
+      payload.dataUrl,
+      payload.name,
+      payload.mimeType,
+      folder,
+    );
+    return result.url;
   };
 
   featured = {
@@ -104,6 +115,18 @@ export class AdminHomepage implements OnInit {
       if (settings) {
         if (settings.hero) {
           this.hero = { ...this.hero, ...settings.hero };
+          const configuredSlides = settings.hero.slides || [];
+          this.heroSlides = DEFAULT_HOMEPAGE_HERO_SLIDES.map((defaultSlide, index) => {
+            const legacySlide = index === 0
+              ? {
+                  headline: settings.hero?.headline || this.hero.headline,
+                  subheadline: settings.hero?.subheadline || this.hero.subheadline,
+                  tagline: settings.hero?.tagline || this.hero.tagline,
+                  bgImage: settings.hero?.bgImage || this.hero.bgImage,
+                }
+              : {};
+            return { ...defaultSlide, ...legacySlide, ...configuredSlides[index] };
+          });
         }
         if (settings.featured) {
           this.featured = { ...this.featured, ...settings.featured };
@@ -193,7 +216,14 @@ export class AdminHomepage implements OnInit {
     this.saving.set(true);
     try {
       const payload: CmsHomepageSettings = {
-        hero: this.hero,
+        hero: {
+          ...this.hero,
+          headline: this.heroSlides[0]?.headline || this.hero.headline,
+          subheadline: this.heroSlides[0]?.subheadline || this.hero.subheadline,
+          tagline: this.heroSlides[0]?.tagline || this.hero.tagline,
+          bgImage: this.heroSlides[0]?.bgImage || this.hero.bgImage,
+          slides: this.heroSlides,
+        },
         featured: this.featured,
         leadership: this.leadership(),
         sections: this.sections(),

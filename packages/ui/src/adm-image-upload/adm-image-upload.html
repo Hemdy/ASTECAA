@@ -20,7 +20,7 @@
     type="file"
     #fileInput
     (change)="onFileSelected($event)"
-    accept="image/*"
+    [attr.accept]="accept"
     style="display: none"
   />
 

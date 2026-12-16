@@ -952,7 +952,7 @@ p {
 
 .btn-gold {
   background: var(--c-gold-500);
-  color: var(--c-brown-700);
+  color: var(  --c-bg);
   border-color: var(--c-gold-600);
 }
 .btn-gold:hover {

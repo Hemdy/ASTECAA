@@ -2,15 +2,16 @@ import { Component, signal, inject, OnInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { ToastService } from '@astec/ui';
-import { EventsApiService, CmsApiService, VotingService } from '@astec/api-client';
+import { AdmImageUpload, ToastService } from '@astec/ui';
+import type { PreparedMediaPayload } from '@astec/ui';
+import { EventsApiService, CmsApiService, UsersApiService, VotingService } from '@astec/api-client';
 import { MemberAuthService } from '../../services/member-auth';
 import type { Election, MemberProfile } from '@astec/types';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, FormsModule, DatePipe],
+  imports: [CommonModule, RouterLink, FormsModule, DatePipe, AdmImageUpload],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -18,6 +19,7 @@ export class Dashboard implements OnInit {
   readonly auth = inject(MemberAuthService);
   private readonly eventsApi = inject(EventsApiService);
   private readonly cmsApi = inject(CmsApiService);
+  private readonly usersApi = inject(UsersApiService);
   private readonly votingApi = inject(VotingService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
@@ -37,6 +39,11 @@ export class Dashboard implements OnInit {
     department: '',
     bio: '',
     avatarUrl: '',
+  };
+
+  readonly uploadProfileAvatar = async (payload: PreparedMediaPayload): Promise<string> => {
+    const result = await this.usersApi.uploadProfileAvatar(payload.dataUrl, payload.name, payload.mimeType);
+    return result.url;
   };
 
   ngOnInit() {

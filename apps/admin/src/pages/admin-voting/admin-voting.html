@@ -231,6 +231,7 @@
         <app-adm-image-upload
           label="Candidate photo"
           [(value)]="candidateForm.photo_url"
+          [uploadHandler]="uploadMedia"
           folder="candidates"
           aspect="avatar"
           placeholder="https://… or /images/…"

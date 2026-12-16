@@ -11,7 +11,7 @@ import {
   isSupportedMediaFile,
   prepareMediaUploadPayload,
   titleFromFilename,
-} from '../../shared/media-upload.util';
+} from '@astec/ui';
 
 export interface BulkUploadEntry {
   id: string;

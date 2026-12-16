@@ -266,6 +266,7 @@ export interface CmsHomepageSettings {
     primaryBtn?: string;
     secondaryBtn?: string;
     bgImage?: string;
+    slides?: CmsHomepageHeroSlide[];
   };
   featured?: {
     eventId?: string;
@@ -292,6 +293,14 @@ export interface CmsHomepageSettings {
   heroSecondaryBtn?: string;
   stats?: Array<{ label: string; value: string | number }>;
   featuredEventId?: string;
+}
+
+export interface CmsHomepageHeroSlide {
+  id: string;
+  headline: string;
+  subheadline: string;
+  tagline: string;
+  bgImage: string;
 }
 
 export interface CmsHomepageLeader {
@@ -335,6 +344,33 @@ export const DEFAULT_HOMEPAGE_LEADERS: CmsHomepageLeader[] = [
     photo: '/images/avatar-emmanuel.jpg',
     years: '5 years',
     bio: 'Emeka oversees financial planning and accountability for the association, supporting ASTECAA programmes and ensuring responsible management of alumni resources.',
+  },
+];
+
+export const DEFAULT_HOMEPAGE_HERO_SLIDES: CmsHomepageHeroSlide[] = [
+  {
+    id: 'welcome',
+    tagline: 'ASTECAA · Alumni Association',
+    headline: 'Reconnect. Celebrate. Give Back.',
+    subheadline:
+      'The official digital home of ASTECAA alumni — connecting former students, celebrating our shared journey, and building a stronger future together.',
+    bgImage: '/images/background.avif',
+  },
+  {
+    id: 'community',
+    tagline: 'A Community Across Generations',
+    headline: 'Where Every Story Belongs.',
+    subheadline:
+      'From shared school memories to lifelong friendships, ASTECAA brings alumni together across places and generations.',
+    bgImage: '/images/reunion.jpg',
+  },
+  {
+    id: 'future',
+    tagline: 'Our Future Together',
+    headline: 'Giving Back. Growing Forward.',
+    subheadline:
+      'Join fellow alumni in creating opportunities, supporting ASTEC, and shaping the next chapter of our shared legacy.',
+    bgImage: '/images/lantern-procession.jpg',
   },
 ];
 

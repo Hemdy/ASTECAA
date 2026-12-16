@@ -1,6 +1,6 @@
 <!-- ============ HERO ============ -->
 @if (isSectionEnabled('hero')) {
-<section class="hero">
+<section class="hero" [class.hero-slide-changing]="heroSlideChanging()">
   <div class="hero-bg" aria-hidden="true">
     <img
       [src]="featuredBanner()"
@@ -16,7 +16,7 @@
 
   <div class="container hero-inner">
     <div class="hero-content">
-      @if (homepageLoading() || !homepage()?.hero?.headline) {
+      @if (homepageLoading()) {
         <div class="hero-skeleton-wrap" aria-busy="true" aria-label="Loading hero content">
           <div class="sk-shimmer hero-sk-eyebrow"></div>
           <div class="hero-sk-title-wrap">
@@ -34,16 +34,28 @@
           </div>
         </div>
       } @else {
-        <span class="eyebrow hero-eyebrow">{{ homepage()?.hero?.tagline || 'Est. 1993 · ASTEC' }}</span>
-        <h1 class="hero-title">{{ homepage()?.hero?.headline }}</h1>
-        @if (homepage()?.hero?.subheadline) {
-          <p class="hero-lede lede">{{ homepage()?.hero?.subheadline }}</p>
+        <span class="eyebrow hero-eyebrow">{{ activeHeroSlide().tagline }}</span>
+        <h1 class="hero-title" aria-live="polite">{{ activeHeroSlide().headline }}</h1>
+        @if (activeHeroSlide().subheadline) {
+          <p class="hero-lede lede">{{ activeHeroSlide().subheadline }}</p>
         }
         <div class="hero-actions">
           <a routerLink="/events" class="btn btn-gold">{{ homepage()?.hero?.primaryBtn || 'Upcoming Gatherings' }}</a>
           <a routerLink="/timeline" class="btn btn-outline hero-outline"
             >{{ homepage()?.hero?.secondaryBtn || 'Walk the Timeline' }}</a
           >
+        </div>
+        <div class="hero-slide-indicators" role="group" aria-label="Choose a hero slide">
+          @for (slide of heroSlides(); track slide.id; let i = $index) {
+            <button
+              type="button"
+              class="hero-slide-indicator"
+              [class.active]="heroSlideIndex() === i"
+              [attr.aria-label]="'Show slide ' + (i + 1)"
+              [attr.aria-pressed]="heroSlideIndex() === i"
+              (click)="showHeroSlide(i)"
+            ></button>
+          }
         </div>
       }
     </div>
