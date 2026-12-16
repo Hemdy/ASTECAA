@@ -1,5 +1,5 @@
-import type { EventInput, EventScheduleItem, EventStatus } from '@astec/types';
-import { isRecord, type ValidationResult } from './common.js';
+import type { EventInput, EventStatus } from '@astec/types';
+import { isRecord, type ValidationIssue, type ValidationResult } from './common.js';
 
 const eventStatuses: readonly EventStatus[] = [
   'draft',
@@ -20,41 +20,80 @@ export function validateEventInput(value: unknown): ValidationResult<EventInput>
   const date = boundedString(value.date, 'date', 10, true);
   const endDate = optionalDate(value.endDate, 'endDate');
   const time = boundedString(value.time, 'time', 120);
-  const venue = boundedString(value.venue, 'venue', 300, true);
+  const venue = boundedString(value.venue, 'venue', 300);
   const city = boundedString(value.city, 'city', 160);
-  const category = boundedString(value.category, 'category', 120, true);
+  const category = boundedString(value.category, 'category', 120);
   const poster = boundedString(value.poster, 'poster', 2000);
   const banner = boundedString(value.banner, 'banner', 2000);
   const organizer = boundedString(value.organizer, 'organizer', 180);
   const organizerRole = boundedString(value.organizerRole, 'organizerRole', 180);
   const organizerPhoto = boundedString(value.organizerPhoto, 'organizerPhoto', 2000);
   const capacity =
-    typeof value.capacity === 'number' &&
+    value.capacity === undefined || value.capacity === null || value.capacity === ''
+      ? 200
+      : typeof value.capacity === 'number' &&
     Number.isInteger(value.capacity) &&
     value.capacity > 0 &&
     value.capacity <= 1000000
       ? value.capacity
       : null;
   const status =
-    typeof value.status === 'string' && eventStatuses.includes(value.status as EventStatus)
+    value.status === undefined
+      ? 'draft'
+      : typeof value.status === 'string' && eventStatuses.includes(value.status as EventStatus)
       ? value.status as EventStatus
       : null;
-  const featured = typeof value.featured === 'boolean' ? value.featured : null;
+  const featured = value.featured === undefined ? false : typeof value.featured === 'boolean' ? value.featured : null;
   const gallery = stringArray(value.gallery, 'gallery', 40, 2000);
   const tags = stringArray(value.tags, 'tags', 40, 80);
-  const schedule = scheduleArray(value.schedule);
+  const issues: ValidationIssue[] = [];
+
+  if (!title.success) issues.push(...title.issues);
+  if (!subtitle.success) issues.push(...subtitle.issues);
+  if (!description.success) issues.push(...description.issues);
+  if (!longDescription.success) issues.push(...longDescription.issues);
+  if (!date.success) issues.push(...date.issues);
+  if (!endDate.success) issues.push(...endDate.issues);
+  if (endDate.success && !endDate.data) {
+    issues.push({ path: 'endDate', message: 'End date is required.' });
+  }
+  if (date.success && date.data && !isDate(date.data)) {
+    issues.push({ path: 'date', message: 'Enter a valid start date.' });
+  }
+  if (endDate.success && endDate.data && !isDate(endDate.data)) {
+    issues.push({ path: 'endDate', message: 'Enter a valid end date.' });
+  }
+  if (date.success && endDate.success && isDate(date.data) && isDate(endDate.data) && endDate.data < date.data) {
+    issues.push({ path: 'endDate', message: 'End date must be on or after the start date.' });
+  }
+  if (!time.success) issues.push(...time.issues);
+  if (!venue.success) issues.push(...venue.issues);
+  if (!city.success) issues.push(...city.issues);
+  if (!category.success) issues.push(...category.issues);
+  if (!poster.success) issues.push(...poster.issues);
+  if (!banner.success) issues.push(...banner.issues);
+  if (!organizer.success) issues.push(...organizer.issues);
+  if (!organizerRole.success) issues.push(...organizerRole.issues);
+  if (!organizerPhoto.success) issues.push(...organizerPhoto.issues);
+  if (capacity === null) {
+    issues.push({ path: 'capacity', message: 'Enter a whole number between 1 and 1,000,000.' });
+  }
+  if (status === null) issues.push({ path: 'status', message: 'Choose a valid event status.' });
+  if (featured === null) issues.push({ path: 'featured', message: 'Choose whether the event is featured.' });
+  if (!gallery.success) issues.push(...gallery.issues);
+  if (!tags.success) issues.push(...tags.issues);
 
   if (
     !title.success || !subtitle.success || !description.success ||
-    !longDescription.success || !date.success || !endDate.success ||
+    !longDescription.success || !date.success || !endDate.success || !endDate.data ||
     !time.success || !venue.success || !city.success || !category.success ||
     !poster.success || !banner.success || !organizer.success ||
     !organizerRole.success || !organizerPhoto.success || capacity === null ||
     status === null || featured === null || !gallery.success ||
-    !tags.success || !schedule.success || !isDate(date.data) ||
+    !tags.success || !isDate(date.data) || !isDate(endDate.data) ||
     (endDate.data && (!isDate(endDate.data) || endDate.data < date.data))
   ) {
-    return { success: false, issues: [{ path: '', message: 'Event fields are invalid.' }] };
+    return { success: false, issues };
   }
 
   return {
@@ -65,7 +104,7 @@ export function validateEventInput(value: unknown): ValidationResult<EventInput>
       description: description.data,
       longDescription: longDescription.data,
       date: date.data,
-      ...(endDate.data ? { endDate: endDate.data } : {}),
+      endDate: endDate.data,
       time: time.data,
       venue: venue.data,
       city: city.data,
@@ -73,7 +112,6 @@ export function validateEventInput(value: unknown): ValidationResult<EventInput>
       poster: poster.data,
       banner: banner.data,
       gallery: gallery.data,
-      schedule: schedule.data,
       organizer: organizer.data,
       organizerRole: organizerRole.data,
       organizerPhoto: organizerPhoto.data,
@@ -94,8 +132,17 @@ function boundedString(
   if (value === undefined && !required) {
     return { success: true, data: '' };
   }
-  if (typeof value !== 'string' || value.length > maxLength || (required && !value.trim())) {
-    return { success: false, issues: [{ path, message: 'Invalid string value.' }] };
+  if (typeof value !== 'string' || (required && !value.trim())) {
+    return {
+      success: false,
+      issues: [{ path, message: required ? 'This field is required.' : 'Enter a valid value.' }],
+    };
+  }
+  if (value.length > maxLength) {
+    return {
+      success: false,
+      issues: [{ path, message: `Must be no more than ${maxLength} characters.` }],
+    };
   }
   return { success: true, data: value.trim() };
 }
@@ -125,38 +172,6 @@ function stringArray(
     };
   }
   return { success: false, issues: [{ path, message: 'Invalid string list.' }] };
-}
-
-function scheduleArray(
-  value: unknown
-): ValidationResult<EventScheduleItem[]> {
-  if (value === undefined) {
-    return { success: true, data: [] };
-  }
-  if (
-    Array.isArray(value) &&
-    value.length <= 100 &&
-    value.every((item) =>
-      isRecord(item) &&
-      typeof item.time === 'string' &&
-      item.time.length <= 80 &&
-      typeof item.title === 'string' &&
-      item.title.length > 0 &&
-      item.title.length <= 180 &&
-      typeof item.detail === 'string' &&
-      item.detail.length <= 1000
-    )
-  ) {
-    return {
-      success: true,
-      data: value.map((item) => ({
-        time: item.time.trim(),
-        title: item.title.trim(),
-        detail: item.detail.trim(),
-      })),
-    };
-  }
-  return { success: false, issues: [{ path: 'schedule', message: 'Invalid schedule.' }] };
 }
 
 function isDate(value: string): boolean {

@@ -151,6 +151,11 @@
             <div class="adm-dropzone-ico"><i class="ri-upload-cloud-2-line"></i></div>
             <div><strong>Click or drag & drop a file here</strong></div>
             <div style="font-size: 0.8rem; margin-top: 4px">Supports JPG, PNG, WEBP, GIF, MP4 (large photos auto-optimized)</div>
+            @if (missingSingleFileName()) {
+              <div style="font-size: 0.8rem; margin-top: 8px; color: var(--ad-text-soft)">
+                Draft saved for {{ missingSingleFileName() }}. Select the file again to continue.
+              </div>
+            }
           }
         </div>
         <div style="margin-top: 16px; display: grid; gap: 12px">
@@ -223,6 +228,12 @@
             <div style="font-size: 0.8rem; margin-top: 4px">Select one or many photos/videos at once (large images are optimized automatically)</div>
           }
         </div>
+
+        @if (hasMissingBulkFiles()) {
+          <div class="adm-field-hint" style="margin-top: 12px">
+            Your upload details were saved, but selected files are unavailable after a browser restart. Select them again to continue.
+          </div>
+        }
 
         @if (bulkEntries().length > 0) {
           <div class="adm-bulk-head">

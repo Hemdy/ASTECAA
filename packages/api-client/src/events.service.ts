@@ -3,6 +3,18 @@ import { getAstecApiUrl } from '@astec/config';
 import { applyAuthHeaders, captureAuthHeader } from './token-storage.js';
 import type { CmsEvent, EventInput, PublicEvent } from '@astec/types';
 
+export class ApiRequestError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code: string | null,
+    readonly details: unknown,
+  ) {
+    super(message);
+    this.name = 'ApiRequestError';
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class EventsApiService {
   async listPublic(): Promise<PublicEvent[]> {
@@ -86,22 +98,33 @@ export class EventsApiService {
     captureAuthHeader(response);
     if (!response.ok) {
       const body: unknown = await response.json().catch(() => null);
+      const errorBody =
+        typeof body === 'object' && body !== null && 'error' in body
+          ? body.error
+          : null;
       const message =
-        typeof body === 'object' &&
-        body !== null &&
-        'error' in body &&
-        typeof body.error === 'object' &&
-        body.error !== null &&
-        'message' in body.error &&
-        typeof body.error.message === 'string'
-          ? body.error.message
-          : typeof body === 'object' &&
-              body !== null &&
-              'error' in body &&
-              typeof body.error === 'string'
-            ? body.error
+        typeof errorBody === 'object' &&
+        errorBody !== null &&
+        'message' in errorBody &&
+        typeof errorBody.message === 'string'
+          ? errorBody.message
+          : typeof errorBody === 'string'
+            ? errorBody
             : `API request failed (${response.status}).`;
-      throw new Error(message);
+      const code =
+        typeof errorBody === 'object' &&
+        errorBody !== null &&
+        'code' in errorBody &&
+        typeof errorBody.code === 'string'
+          ? errorBody.code
+          : null;
+      const details =
+        typeof errorBody === 'object' &&
+        errorBody !== null &&
+        'details' in errorBody
+          ? errorBody.details
+          : null;
+      throw new ApiRequestError(message, response.status, code, details);
     }
     if (response.status === 204) {
       return undefined as T;

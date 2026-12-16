@@ -2,24 +2,28 @@ import { Component, signal, inject, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AdmModal } from '../../components/adm-modal/adm-modal';
+import { AdmFormDraft } from '../../components/adm-form-draft';
 import { ToastService } from '@astec/ui';
 import { CmsApiService } from '@astec/api-client';
 import type { CmsAnnouncement } from '@astec/types';
+import { AdminDraftsService } from '../../admin-drafts.service';
+import type { AdminDraftContext } from '../../admin-drafts.service';
 
 @Component({
   selector: 'app-admin-announcements',
   standalone: true,
-  imports: [FormsModule, AdmModal],
+  imports: [FormsModule, AdmModal, AdmFormDraft],
   templateUrl: './admin-announcements.html',
 })
 export class AdminAnnouncements implements OnInit {
   private route = inject(ActivatedRoute);
   private cmsApi = inject(CmsApiService);
   private toast = inject(ToastService);
+  private drafts = inject(AdminDraftsService);
 
   items = signal<CmsAnnouncement[]>([]);
   loading = signal(false);
-  showModal = signal(false);
+  showModal = signal(this.drafts.read('admin-announcements')?.open ?? false);
   editing = signal(false);
   private pendingOpenId: string | null = null;
 
@@ -33,6 +37,12 @@ export class AdminAnnouncements implements OnInit {
   };
 
   ngOnInit() {
+    const draft = this.drafts.read('admin-announcements');
+    if (draft?.open) {
+      this.editing.set(draft.context['mode'] === 'edit');
+      const id = draft.context['id'];
+      if (typeof id === 'string') this.form = { ...this.form, id };
+    }
     void this.loadAnnouncements();
     this.route.queryParams.subscribe((params) => {
       if (params['action'] === 'new') {
@@ -86,6 +96,13 @@ export class AdminAnnouncements implements OnInit {
   }
 
   openCreate() {
+    const draft = this.drafts.read('admin-announcements');
+    if (draft?.context['mode'] === 'create' && draft.fields.length > 0) {
+      this.editing.set(false);
+      this.drafts.activate('admin-announcements', this.draftContext());
+      this.showModal.set(true);
+      return;
+    }
     this.editing.set(false);
     this.form = {
       title: '',
@@ -95,13 +112,32 @@ export class AdminAnnouncements implements OnInit {
       pinned: false,
       status: 'published',
     };
+    this.drafts.activate('admin-announcements', this.draftContext(), true);
     this.showModal.set(true);
   }
 
   edit(a: CmsAnnouncement) {
+    const draft = this.drafts.read('admin-announcements');
+    if (draft?.context['mode'] === 'edit' && draft.context['id'] === a.id && draft.fields.length > 0) {
+      this.editing.set(true);
+      this.form = { ...this.form, id: a.id };
+      this.drafts.activate('admin-announcements', this.draftContext());
+      this.showModal.set(true);
+      return;
+    }
     this.editing.set(true);
     this.form = { ...a };
+    this.drafts.activate('admin-announcements', this.draftContext(), true);
     this.showModal.set(true);
+  }
+
+  draftContext(): AdminDraftContext {
+    return { mode: this.editing() ? 'edit' : 'create', id: this.form.id ?? null };
+  }
+
+  closeForm(): void {
+    this.drafts.close('admin-announcements', this.draftContext());
+    this.showModal.set(false);
   }
 
   async save() {
@@ -118,6 +154,7 @@ export class AdminAnnouncements implements OnInit {
         this.toast.show('Announcement published.');
       }
       this.showModal.set(false);
+      this.drafts.clear('admin-announcements');
       await this.loadAnnouncements();
     } catch (err: any) {
       this.toast.show(err.message || 'Failed to save announcement');

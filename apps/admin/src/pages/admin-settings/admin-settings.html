@@ -9,7 +9,7 @@
 </div>
 
 <div class="adm-tabs">
-  <button class="adm-tab" [class.active]="tab() === 'general'" (click)="tab.set('general')">
+  <button class="adm-tab" [class.active]="tab() === 'general'" (click)="setTab('general')">
     General
   </button>
   <!-- <button class="adm-tab" [class.active]="tab() === 'branding'" (click)="tab.set('branding')">
@@ -21,10 +21,10 @@
   <button class="adm-tab" [class.active]="tab() === 'nav'" (click)="tab.set('nav')">
     Navigation
   </button> -->
-  <button class="adm-tab" [class.active]="tab() === 'legal'" (click)="tab.set('legal')">
+  <button class="adm-tab" [class.active]="tab() === 'legal'" (click)="setTab('legal')">
     Legal & Policies
   </button>
-  <button class="adm-tab" [class.active]="tab() === 'email'" (click)="tab.set('email')">
+  <button class="adm-tab" [class.active]="tab() === 'email'" (click)="setTab('email')">
     Email Templates
   </button>
 </div>

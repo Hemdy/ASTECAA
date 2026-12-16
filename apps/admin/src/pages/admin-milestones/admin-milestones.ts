@@ -1,16 +1,23 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CmsApiService } from '@astec/api-client';
 import type { CmsTimelineMilestone } from '@astec/types';
 import { AdmImageUpload, ToastService } from '@astec/ui';
 import type { PreparedMediaPayload } from '@astec/ui';
 import { AdmConfirm } from '../../components/adm-confirm/adm-confirm';
+import { AdminDraftsService } from '../../admin-drafts.service';
 
 interface MilestoneForm {
   year: number;
   title: string;
   story: string;
   imageUrl: string;
+}
+
+interface MilestoneDraft {
+  form: MilestoneForm;
+  formOpen: boolean;
+  editingId: string | null;
 }
 
 @Component({
@@ -22,16 +29,17 @@ interface MilestoneForm {
 export class AdminMilestones implements OnInit {
   private readonly cmsApi = inject(CmsApiService);
   private readonly toast = inject(ToastService);
+  private readonly drafts = inject(AdminDraftsService);
 
   readonly milestones = signal<CmsTimelineMilestone[]>([]);
   readonly loading = signal(true);
   readonly saving = signal(false);
-  readonly formOpen = signal(false);
-  readonly editingId = signal<string | null>(null);
+  readonly formOpen = signal(this.drafts.readValue<MilestoneDraft>('admin-milestones')?.formOpen ?? false);
+  readonly editingId = signal(this.drafts.readValue<MilestoneDraft>('admin-milestones')?.editingId ?? null);
   readonly pendingDelete = signal<CmsTimelineMilestone | null>(null);
   readonly deleting = signal(false);
 
-  form: MilestoneForm = this.emptyForm();
+  form: MilestoneForm = this.drafts.readValue<MilestoneDraft>('admin-milestones')?.form ?? this.emptyForm();
 
   readonly uploadMedia = async (payload: PreparedMediaPayload, folder: string): Promise<string> => {
     const result = await this.cmsApi.adminUploadMedia(
@@ -60,12 +68,29 @@ export class AdminMilestones implements OnInit {
   }
 
   startAdding(): void {
+    const draft = this.drafts.readValue<MilestoneDraft>('admin-milestones');
+    if (draft && !draft.formOpen && !draft.editingId && (draft.form.title || draft.form.story || draft.form.imageUrl)) {
+      this.form = { ...draft.form };
+      this.editingId.set(null);
+      this.formOpen.set(true);
+      this.saveDraft();
+      return;
+    }
     this.editingId.set(null);
     this.form = this.emptyForm();
     this.formOpen.set(true);
+    this.saveDraft();
   }
 
   edit(item: CmsTimelineMilestone): void {
+    const draft = this.drafts.readValue<MilestoneDraft>('admin-milestones');
+    if (draft?.editingId === item.id && (draft.form.title || draft.form.story || draft.form.imageUrl)) {
+      this.form = { ...draft.form };
+      this.editingId.set(item.id);
+      this.formOpen.set(true);
+      this.saveDraft();
+      return;
+    }
     this.editingId.set(item.id);
     this.form = {
       year: item.year,
@@ -74,12 +99,12 @@ export class AdminMilestones implements OnInit {
       imageUrl: item.imageUrl || item.image || item.url || '',
     };
     this.formOpen.set(true);
+    this.saveDraft();
   }
 
   cancelEdit(): void {
     this.formOpen.set(false);
-    this.editingId.set(null);
-    this.form = this.emptyForm();
+    this.saveDraft();
   }
 
   async save(): Promise<void> {
@@ -111,7 +136,10 @@ export class AdminMilestones implements OnInit {
         await this.cmsApi.createMilestone(payload);
       }
       this.toast.show(editingId ? 'Historical milestone updated.' : 'Historical milestone added.');
-      this.cancelEdit();
+      this.drafts.clear('admin-milestones');
+      this.formOpen.set(false);
+      this.editingId.set(null);
+      this.form = this.emptyForm();
       await this.loadMilestones();
     } catch (error: unknown) {
       this.toast.show(error instanceof Error ? error.message : 'Could not save the historical milestone.');
@@ -144,5 +172,15 @@ export class AdminMilestones implements OnInit {
       story: '',
       imageUrl: '',
     };
+  }
+
+  @HostListener('input')
+  @HostListener('change')
+  saveDraft(): void {
+    this.drafts.saveValue<MilestoneDraft>('admin-milestones', {
+      form: { ...this.form },
+      formOpen: this.formOpen(),
+      editingId: this.editingId(),
+    });
   }
 }

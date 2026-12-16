@@ -49,25 +49,6 @@
           </div>
         </div>
 
-        @if (e.schedule.length > 0) {
-        <!-- Schedule -->
-        <div class="detail-block" appReveal>
-          <span class="eyebrow">The programme</span>
-          <h2 style="margin: 12px 0 22px">Schedule</h2>
-          <ol class="schedule">
-            @for (item of e.schedule; track item.title) {
-              <li class="sched-item">
-                <span class="sched-time">{{ item.time }}</span>
-                <div class="sched-body">
-                  <h4>{{ item.title }}</h4>
-                  <p>{{ item.detail }}</p>
-                </div>
-              </li>
-            }
-          </ol>
-        </div>
-        }
-
         @if (e.gallery.length > 0) {
         <!-- Gallery -->
         <div class="detail-block" appReveal>

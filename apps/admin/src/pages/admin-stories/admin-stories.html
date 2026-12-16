@@ -118,7 +118,13 @@
 </div>
 
 @if (showModal()) {
-  <app-adm-modal [title]="editing() ? 'Edit Story' : 'Write a New Story'" size="lg" (close)="showModal.set(false)">
+  <app-adm-modal
+    [title]="editing() ? 'Edit Story' : 'Write a New Story'"
+    size="lg"
+    admFormDraft="admin-stories"
+    [draftContext]="draftContext()"
+    (close)="closeForm()"
+  >
     <div style="display: grid; gap: 16px">
       <div class="adm-field">
         <label class="adm-field-label">Title</label>
@@ -179,7 +185,7 @@
       />
     </div>
     <div foot>
-      <button class="adm-btn adm-btn-outline" (click)="showModal.set(false)">Cancel</button>
+      <button class="adm-btn adm-btn-outline" (click)="closeForm()">Cancel</button>
       <button class="adm-btn adm-btn-outline" (click)="save(true)">Save draft</button>
       <button class="adm-btn adm-btn-primary" (click)="save(false)">{{ editing() ? 'Update & publish' : 'Publish' }}</button>
     </div>

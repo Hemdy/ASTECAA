@@ -3,29 +3,33 @@ import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
 import { AdmModal } from '../../components/adm-modal/adm-modal';
+import { AdmFormDraft } from '../../components/adm-form-draft';
 import { AdmConfirm } from '../../components/adm-confirm/adm-confirm';
 import { AdmImageUpload, ToastService } from '@astec/ui';
 import type { PreparedMediaPayload } from '@astec/ui';
 import { CmsApiService } from '@astec/api-client';
 import type { CmsStory } from '@astec/types';
+import { AdminDraftsService } from '../../admin-drafts.service';
+import type { AdminDraftContext } from '../../admin-drafts.service';
 
 @Component({
   selector: 'app-admin-stories',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, AdmModal, AdmConfirm, AdmImageUpload],
+  imports: [FormsModule, DecimalPipe, AdmModal, AdmFormDraft, AdmConfirm, AdmImageUpload],
   templateUrl: './admin-stories.html',
 })
 export class AdminStories implements OnInit {
   private route = inject(ActivatedRoute);
   private cmsApi = inject(CmsApiService);
   private toast = inject(ToastService);
+  private drafts = inject(AdminDraftsService);
 
   stories = signal<CmsStory[]>([]);
   loading = signal(false);
   tab = signal<'all' | 'published' | 'draft' | 'archived'>('all');
   query = signal('');
   catFilter = signal('');
-  showModal = signal(false);
+  showModal = signal(this.drafts.read('admin-stories')?.open ?? false);
   editing = signal(false);
   deleteTarget = signal<CmsStory | null>(null);
   private pendingOpenId: string | null = null;
@@ -109,6 +113,12 @@ export class AdminStories implements OnInit {
   });
 
   ngOnInit() {
+    const draft = this.drafts.read('admin-stories');
+    if (draft?.open) {
+      this.editing.set(draft.context['mode'] === 'edit');
+      const id = draft.context['id'];
+      if (typeof id === 'string') this.form = { ...this.form, id };
+    }
     void this.loadStories();
     this.route.queryParams.subscribe((params) => {
       if (params['action'] === 'new') {
@@ -166,6 +176,13 @@ export class AdminStories implements OnInit {
   }
 
   openCreate() {
+    const draft = this.drafts.read('admin-stories');
+    if (draft?.context['mode'] === 'create' && draft.fields.length > 0) {
+      this.editing.set(false);
+      this.drafts.activate('admin-stories', this.draftContext());
+      this.showModal.set(true);
+      return;
+    }
     this.editing.set(false);
     this.form = {
       title: '',
@@ -175,13 +192,32 @@ export class AdminStories implements OnInit {
       body: '',
       cover: '/images/ASTECAA.jpg',
     };
+    this.drafts.activate('admin-stories', this.draftContext(), true);
     this.showModal.set(true);
   }
 
   openEdit(s: CmsStory) {
+    const draft = this.drafts.read('admin-stories');
+    if (draft?.context['mode'] === 'edit' && draft.context['id'] === s.id && draft.fields.length > 0) {
+      this.editing.set(true);
+      this.form = { ...this.form, id: s.id };
+      this.drafts.activate('admin-stories', this.draftContext());
+      this.showModal.set(true);
+      return;
+    }
     this.editing.set(true);
     this.form = { ...s };
+    this.drafts.activate('admin-stories', this.draftContext(), true);
     this.showModal.set(true);
+  }
+
+  draftContext(): AdminDraftContext {
+    return { mode: this.editing() ? 'edit' : 'create', id: this.form.id ?? null };
+  }
+
+  closeForm(): void {
+    this.drafts.close('admin-stories', this.draftContext());
+    this.showModal.set(false);
   }
 
   async save(asDraft: boolean) {
@@ -211,6 +247,7 @@ export class AdminStories implements OnInit {
         this.toast.show(asDraft ? 'Draft created.' : 'Story published.');
       }
       this.showModal.set(false);
+      this.drafts.clear('admin-stories');
       await this.loadStories();
     } catch (err: any) {
       this.toast.show(err.message || 'Failed to save story');

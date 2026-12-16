@@ -106,6 +106,11 @@
           } @else {
             <div><strong>Click or drag &amp; drop files here</strong></div>
             <div style="font-size: 0.8rem; margin-top: 4px">Supports images (up to 3 MB), videos, and PDFs</div>
+            @if (hasMissingFiles()) {
+              <div style="font-size: 0.8rem; margin-top: 8px; color: var(--ad-text-soft)">
+                Your draft is saved. Select {{ missingFileCount() }} file(s) again to continue.
+              </div>
+            }
           }
         </div>
 
@@ -209,11 +214,11 @@
 }
 
 @if (newFolderModal()) {
-  <div class="adm-modal-backdrop" (click)="newFolderModal.set(false)">
+  <div class="adm-modal-backdrop" (click)="closeNewFolder()">
     <div class="adm-modal" (click)="$event.stopPropagation()" style="max-width: 420px">
       <div class="adm-modal-head">
         <h3 class="adm-modal-title">New Media Category</h3>
-        <button class="adm-btn adm-btn-ghost adm-btn-icon" (click)="newFolderModal.set(false)"><i class="ri-close-line"></i></button>
+        <button class="adm-btn adm-btn-ghost adm-btn-icon" (click)="closeNewFolder()"><i class="ri-close-line"></i></button>
       </div>
       <div class="adm-modal-body">
         <div class="adm-field">
@@ -222,7 +227,7 @@
         </div>
       </div>
       <div class="adm-modal-foot">
-        <button class="adm-btn adm-btn-outline" (click)="newFolderModal.set(false)">Cancel</button>
+        <button class="adm-btn adm-btn-outline" (click)="closeNewFolder()">Cancel</button>
         <button class="adm-btn adm-btn-primary" (click)="createFolder()">Create Category</button>
       </div>
     </div>

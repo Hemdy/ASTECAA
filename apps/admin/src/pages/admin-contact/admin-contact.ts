@@ -1,9 +1,15 @@
-import { Component, signal, computed, inject, OnInit } from '@angular/core';
+import { Component, signal, computed, inject, OnInit, HostListener } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ToastService } from '@astec/ui';
 import { CmsApiService, DashboardApiService } from '@astec/api-client';
 import type { ContactSubmission } from '@astec/types';
+import { AdminDraftsService } from '../../admin-drafts.service';
+
+interface ContactReplyDraft {
+  replyText: string;
+  selectedId: string | null;
+}
 
 @Component({
   selector: 'app-admin-contact',
@@ -17,12 +23,13 @@ export class AdminContact implements OnInit {
   private cmsApi = inject(CmsApiService);
   private toast = inject(ToastService);
   private dashboardApi = inject(DashboardApiService);
+  private drafts = inject(AdminDraftsService);
 
   messages = signal<ContactSubmission[]>([]);
   loading = signal(false);
   tab = signal<'all' | 'new' | 'read' | 'replied' | 'closed'>('all');
   selected = signal<ContactSubmission | null>(null);
-  replyText = '';
+  replyText = this.drafts.readValue<ContactReplyDraft>('admin-contact-reply')?.replyText ?? '';
   private pendingOpenId: string | null = null;
 
   filtered = computed(() => {
@@ -51,7 +58,12 @@ export class AdminContact implements OnInit {
     try {
       const data = await this.cmsApi.adminListContact();
       this.messages.set(data);
-      if (this.pendingOpenId) {
+      const savedDraft = this.drafts.readValue<ContactReplyDraft>('admin-contact-reply');
+      if (savedDraft?.selectedId) {
+        const selected = data.find((message) => message.id === savedDraft.selectedId);
+        if (selected) this.selected.set(selected);
+      }
+      if (!this.selected() && this.pendingOpenId) {
         const match = data.find((m) => m.id === this.pendingOpenId);
         if (match) {
           this.tab.set('all');
@@ -82,6 +94,7 @@ export class AdminContact implements OnInit {
   async select(m: ContactSubmission) {
     this.selected.set(m);
     this.replyText = '';
+    this.saveReplyDraft();
     if (m.status === 'new') {
       try {
         const updated = await this.cmsApi.adminUpdateContactStatus(m.id, 'read');
@@ -116,6 +129,7 @@ export class AdminContact implements OnInit {
       this.selected.set(updated);
       this.toast.show(`Reply saved and sent to ${m.name}.`);
       this.replyText = '';
+      this.drafts.clear('admin-contact-reply');
       void this.dashboardApi.refreshSidebarCounts(true);
     } catch (err: any) {
       this.toast.show(err.message || 'Failed to send reply');
@@ -132,5 +146,14 @@ export class AdminContact implements OnInit {
     } catch (err: any) {
       this.toast.show(err.message || 'Action failed');
     }
+  }
+
+  @HostListener('input')
+  @HostListener('change')
+  saveReplyDraft(): void {
+    this.drafts.saveValue<ContactReplyDraft>('admin-contact-reply', {
+      replyText: this.replyText,
+      selectedId: this.selected()?.id ?? null,
+    });
   }
 }

@@ -16,7 +16,6 @@ export interface EventItem {
   poster: string;
   banner: string;
   gallery: string[];
-  schedule: { time: string; title: string; detail: string }[];
   organizer: string;
   organizerRole: string;
   organizerPhoto: string;
@@ -96,38 +95,6 @@ export const EVENTS: EventItem[] = [
       img('market-stalls.jpg'),
     ],
 
-    schedule: [
-      {
-        time: '10:00 AM',
-        title: 'Registration & Welcome',
-        detail: 'Alumni registration, welcome packs, and reconnecting with fellow members.',
-      },
-      {
-        time: '11:00 AM',
-        title: 'Campus Walk',
-        detail: 'A guided walk through familiar places and memorable spots around the school.',
-      },
-      {
-        time: '1:00 PM',
-        title: 'Alumni Networking',
-        detail: 'Reconnect with classmates and meet alumni from other graduating sets.',
-      },
-      {
-        time: '3:00 PM',
-        title: 'ASTECAA Legacy Session',
-        detail: 'A look at the history, achievements, and future direction of the association.',
-      },
-      {
-        time: '5:00 PM',
-        title: 'Recognition & Awards',
-        detail: 'Celebrating alumni who have made outstanding contributions to their communities and professions.',
-      },
-      {
-        time: '7:00 PM',
-        title: 'Alumni Dinner',
-        detail: 'An evening of fellowship, music, photographs, and shared memories.',
-      },
-    ],
 
     organizer: 'Chinedu Okafor',
     organizerRole: 'ASTECAA President',
@@ -162,33 +129,6 @@ export const EVENTS: EventItem[] = [
       img('ASTECAA.jpg'),
     ],
 
-    schedule: [
-      {
-        time: '10:00 AM',
-        title: 'Registration & Networking',
-        detail: 'Meet fellow alumni and connect with professionals across different industries.',
-      },
-      {
-        time: '11:00 AM',
-        title: 'Career Conversations',
-        detail: 'Alumni leaders share lessons from their professional journeys.',
-      },
-      {
-        time: '12:30 PM',
-        title: 'Mentorship Session',
-        detail: 'Young alumni connect with experienced professionals for guidance and advice.',
-      },
-      {
-        time: '2:00 PM',
-        title: 'Entrepreneurship Panel',
-        detail: 'Alumni entrepreneurs discuss building businesses and creating opportunities.',
-      },
-      {
-        time: '3:15 PM',
-        title: 'Open Networking',
-        detail: 'An informal opportunity to build professional connections.',
-      },
-    ],
 
     organizer: 'Chinedu Okafor',
     organizerRole: 'ASTECAA President',
@@ -223,38 +163,6 @@ export const EVENTS: EventItem[] = [
       img('reunion.jpg'),
     ],
 
-    schedule: [
-      {
-        time: '11:00 AM',
-        title: 'Registration',
-        detail: 'Member registration and confirmation of attendance.',
-      },
-      {
-        time: '11:30 AM',
-        title: 'Opening Session',
-        detail: 'Welcome address from the ASTECAA leadership.',
-      },
-      {
-        time: '12:00 PM',
-        title: 'Annual Reports',
-        detail: 'Review of the association’s activities, projects, and financial position.',
-      },
-      {
-        time: '1:00 PM',
-        title: 'Members’ Forum',
-        detail: 'Members share questions, proposals, and recommendations.',
-      },
-      {
-        time: '2:00 PM',
-        title: 'Future Priorities',
-        detail: 'Discussion of upcoming programmes and ASTECAA development projects.',
-      },
-      {
-        time: '2:45 PM',
-        title: 'Closing',
-        detail: 'Resolutions, announcements, and closing remarks.',
-      },
-    ],
 
     organizer: 'Chinedu Okafor',
     organizerRole: 'ASTECAA President',
@@ -290,38 +198,6 @@ export const EVENTS: EventItem[] = [
       img('market-stalls.jpg'),
     ],
 
-    schedule: [
-      {
-        time: '6:00 PM',
-        title: 'Red Carpet & Welcome',
-        detail: 'Guest arrival, photographs, and welcome reception.',
-      },
-      {
-        time: '7:00 PM',
-        title: 'Opening Dinner',
-        detail: 'Welcome remarks and dinner service.',
-      },
-      {
-        time: '8:00 PM',
-        title: 'ASTECAA Legacy Stories',
-        detail: 'Alumni share memorable stories from their school and professional journeys.',
-      },
-      {
-        time: '8:45 PM',
-        title: 'Recognition of Alumni',
-        detail: 'Celebrating distinguished alumni and outstanding contributions.',
-      },
-      {
-        time: '9:15 PM',
-        title: 'Fundraising Presentation',
-        detail: 'Presentation of priority ASTECAA projects and opportunities to support them.',
-      },
-      {
-        time: '10:00 PM',
-        title: 'Alumni Celebration',
-        detail: 'Music, networking, photographs, and continued fellowship.',
-      },
-    ],
 
     organizer: 'ASTECAA Executive Committee',
     organizerRole: 'Alumni Association',
@@ -356,38 +232,6 @@ export const EVENTS: EventItem[] = [
       img('ASTECAA.jpg'),
     ],
 
-    schedule: [
-      {
-        time: '9:00 AM',
-        title: 'Arrival & Registration',
-        detail: 'Alumni and families arrive and collect event materials.',
-      },
-      {
-        time: '10:00 AM',
-        title: 'Opening Ceremony',
-        detail: 'Welcome remarks and team introductions.',
-      },
-      {
-        time: '10:30 AM',
-        title: 'Alumni Football',
-        detail: 'Friendly matches between graduating sets.',
-      },
-      {
-        time: '1:00 PM',
-        title: 'Family Games',
-        detail: 'Fun activities for alumni, families, and children.',
-      },
-      {
-        time: '2:30 PM',
-        title: 'Final Matches',
-        detail: 'Final sporting activities and friendly competitions.',
-      },
-      {
-        time: '4:00 PM',
-        title: 'Awards & Closing',
-        detail: 'Presentation of medals, photographs, and closing fellowship.',
-      },
-    ],
 
     organizer: 'ASTECAA Social & Welfare Committee',
     organizerRole: 'Events Committee',
@@ -422,33 +266,6 @@ export const EVENTS: EventItem[] = [
       img('reunion.jpg'),
     ],
 
-    schedule: [
-      {
-        time: '10:00 AM',
-        title: 'Welcome',
-        detail: 'Introduction to the ASTECAA mentorship programme.',
-      },
-      {
-        time: '10:30 AM',
-        title: 'Career Talks',
-        detail: 'Alumni professionals share their experiences and lessons.',
-      },
-      {
-        time: '12:00 PM',
-        title: 'Mentorship Circles',
-        detail: 'Small-group conversations between students and alumni mentors.',
-      },
-      {
-        time: '1:00 PM',
-        title: 'Scholarship Presentation',
-        detail: 'Recognition and presentation to scholarship beneficiaries.',
-      },
-      {
-        time: '2:00 PM',
-        title: 'Questions & Networking',
-        detail: 'Open conversation between students, alumni, and mentors.',
-      },
-    ],
 
     organizer: 'ASTECAA Education Committee',
     organizerRole: 'Mentorship & Scholarship Coordinator',

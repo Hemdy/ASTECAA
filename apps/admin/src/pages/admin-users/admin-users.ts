@@ -3,14 +3,17 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AdmModal } from '../../components/adm-modal/adm-modal';
+import { AdmFormDraft } from '../../components/adm-form-draft';
 import { UsersApiService, DashboardApiService } from '@astec/api-client';
 import { ToastService } from '@astec/ui';
 import type { AdminUser, Role } from '../../admin-data';
+import { AdminDraftsService } from '../../admin-drafts.service';
+import type { AdminDraftContext } from '../../admin-drafts.service';
 
 @Component({
   selector: 'app-admin-users',
   standalone: true,
-  imports: [FormsModule, AdmModal],
+  imports: [FormsModule, AdmModal, AdmFormDraft],
   templateUrl: './admin-users.html',
 })
 export class AdminUsers {
@@ -19,6 +22,7 @@ export class AdminUsers {
   private toast = inject(ToastService);
   private usersApi = inject(UsersApiService);
   private dashboardApi = inject(DashboardApiService);
+  private drafts = inject(AdminDraftsService);
 
   users = signal<AdminUser[]>([]);
   loading = signal(true);
@@ -26,7 +30,7 @@ export class AdminUsers {
   roleFilter = signal('');
   statusFilter = signal('');
   selected = signal<string[]>([]);
-  inviteModal = signal(false);
+  inviteModal = signal(this.drafts.read('admin-users-invite')?.open ?? false);
   inviteEmail = '';
   inviteRole: Role = 'Editor';
   editTarget = signal<AdminUser | null>(null);
@@ -75,6 +79,12 @@ export class AdminUsers {
     try {
       const list = await this.usersApi.listUsers();
       this.users.set(list as unknown as AdminUser[]);
+      const roleDraft = this.drafts.read('admin-users-role');
+      const draftUserId = roleDraft?.open ? roleDraft.context['id'] : null;
+      if (typeof draftUserId === 'string') {
+        const draftUser = this.users().find((user) => user.id === draftUserId);
+        if (draftUser) this.editTarget.set(draftUser);
+      }
       void this.dashboardApi.refreshSidebarCounts();
     } catch (err: any) {
       this.toast.show(err.message || 'Failed to load users from database.');
@@ -126,8 +136,29 @@ export class AdminUsers {
   }
 
   openEdit(u: AdminUser) {
+    const draft = this.drafts.read('admin-users-role');
+    if (draft?.context['id'] === u.id && draft.fields.length > 0) {
+      this.editTarget.set(u);
+      this.drafts.activate('admin-users-role', this.roleDraftContext());
+      return;
+    }
     this.editTarget.set(u);
     this.editRole = u.role;
+    this.drafts.activate('admin-users-role', this.roleDraftContext(), true);
+  }
+
+  roleDraftContext(): AdminDraftContext {
+    return { id: this.editTarget()?.id ?? null, role: this.editRole };
+  }
+
+  closeRoleEditor(): void {
+    this.drafts.close('admin-users-role', this.roleDraftContext());
+    this.editTarget.set(null);
+  }
+
+  closeInvite(): void {
+    this.drafts.close('admin-users-invite', { mode: 'invite' });
+    this.inviteModal.set(false);
   }
 
   async saveRole() {
@@ -137,6 +168,7 @@ export class AdminUsers {
         await this.usersApi.updateUserRole(t.id, this.editRole);
         this.users.update((list) => list.map((u) => (u.id === t.id ? { ...u, role: this.editRole } : u)));
         this.toast.show('Role updated successfully.');
+        this.drafts.clear('admin-users-role');
       } catch (err: any) {
         this.toast.show(err.message || 'Failed to update role.');
       }
@@ -153,10 +185,23 @@ export class AdminUsers {
       await this.usersApi.createInvitation(this.inviteEmail.trim(), this.inviteRole);
       this.toast.show(`Invitation sent to ${this.inviteEmail}.`);
       this.inviteModal.set(false);
+      this.drafts.clear('admin-users-invite');
       this.inviteEmail = '';
     } catch (err: any) {
       this.toast.show(err.message || 'Failed to send invitation.');
     }
+  }
+
+  openInvite(): void {
+    const draft = this.drafts.read('admin-users-invite');
+    if (!draft?.fields.length) {
+      this.inviteEmail = '';
+      this.inviteRole = 'Editor';
+      this.drafts.activate('admin-users-invite', { mode: 'invite' }, true);
+    } else {
+      this.drafts.activate('admin-users-invite', { mode: 'invite' });
+    }
+    this.inviteModal.set(true);
   }
 
   exportCsv() {

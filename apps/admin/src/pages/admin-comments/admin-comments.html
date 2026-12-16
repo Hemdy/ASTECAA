@@ -97,14 +97,19 @@
 </div>
 
 @if (replyTarget()) {
-  <app-adm-modal title="Reply to Message" (close)="replyTarget.set(null)">
+  <app-adm-modal
+    title="Reply to Message"
+    admFormDraft="admin-comments-reply"
+    [draftContext]="replyDraftContext()"
+    (close)="closeReply()"
+  >
     <p style="margin-bottom: 12px; font-style: italic; color: var(--ad-text-soft)">"{{ replyTarget()!.message }}"</p>
     <div class="adm-field">
       <label class="adm-field-label">Your Reply</label>
       <textarea class="adm-textarea" [(ngModel)]="replyText" placeholder="Write a response from the ASTECAA leadership…" style="min-height: 100px"></textarea>
     </div>
     <div foot>
-      <button class="adm-btn adm-btn-outline" (click)="replyTarget.set(null)">Cancel</button>
+      <button class="adm-btn adm-btn-outline" (click)="closeReply()">Cancel</button>
       <button class="adm-btn adm-btn-primary" (click)="sendReply()">Send response</button>
     </div>
   </app-adm-modal>

@@ -158,100 +158,127 @@
 }
 
 @if (showModal()) {
-  <app-adm-modal [title]="editing() ? 'Edit Event' : 'Create New Event'" size="lg" (close)="showModal.set(false)">
+  <app-adm-modal
+    [title]="editing() ? 'Edit Event' : 'Create New Event'"
+    size="lg"
+    admFormDraft="admin-events"
+    [draftContext]="draftContext()"
+    (close)="closeForm()"
+  >
+    @if (submitError()) {
+      <div class="adm-form-error" role="alert">{{ submitError() }}</div>
+    }
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
       <div class="adm-field" style="grid-column: 1 / -1">
-        <label class="adm-field-label">Event Title</label>
-        <input class="adm-input" [(ngModel)]="form.title" placeholder="e.g. Sounds of Worship Concert 2026 Festival" />
+        <label class="adm-field-label" for="event-title">Event Title</label>
+        <input id="event-title" name="title" class="adm-input" [class.is-invalid]="!!fieldError('title')" [attr.aria-invalid]="!!fieldError('title')" [attr.aria-describedby]="fieldError('title') ? 'event-title-error' : null" [ngModel]="form.title" (ngModelChange)="onTitleChange($event); clearFieldError('title')" placeholder="e.g. Sounds of Worship Concert 2026 Festival" />
+        @if (fieldError('title')) { <span id="event-title-error" class="adm-field-error">{{ fieldError('title') }}</span> }
       </div>
       <div class="adm-field">
-        <label class="adm-field-label">Start Date</label>
-        <input class="adm-input" type="date" [(ngModel)]="form.date" />
+        <label class="adm-field-label" for="event-date">Start Date</label>
+        <input id="event-date" name="date" class="adm-input" [class.is-invalid]="!!fieldError('date')" [attr.aria-invalid]="!!fieldError('date')" type="date" [(ngModel)]="form.date" (ngModelChange)="clearFieldError('date'); clearFieldError('endDate')" />
+        @if (fieldError('date')) { <span class="adm-field-error">{{ fieldError('date') }}</span> }
       </div>
       <div class="adm-field">
-        <label class="adm-field-label">Time</label>
-        <input class="adm-input" [(ngModel)]="form.time" placeholder="e.g. 7:00 PM" />
+        <label class="adm-field-label" for="event-endDate">End Date</label>
+        <input id="event-endDate" name="endDate" class="adm-input" [class.is-invalid]="!!fieldError('endDate')" [attr.aria-invalid]="!!fieldError('endDate')" type="date" [(ngModel)]="form.endDate" (ngModelChange)="clearFieldError('endDate')" />
+        @if (fieldError('endDate')) { <span class="adm-field-error">{{ fieldError('endDate') }}</span> }
       </div>
       <div class="adm-field">
-        <label class="adm-field-label">Venue</label>
-        <input class="adm-input" [(ngModel)]="form.venue" placeholder="e.g. Community Hall" />
+        <label class="adm-field-label" for="event-time">Time</label>
+        <input id="event-time" name="time" class="adm-input" [class.is-invalid]="!!fieldError('time')" [attr.aria-invalid]="!!fieldError('time')" type="time" step="900" [ngModel]="form.time" (ngModelChange)="form.time = $event; clearFieldError('time')" />
+        @if (fieldError('time')) { <span class="adm-field-error">{{ fieldError('time') }}</span> }
       </div>
       <div class="adm-field">
-        <label class="adm-field-label">Category</label>
-        <input class="adm-input" [(ngModel)]="form.category" placeholder="Reunion" />
+        <label class="adm-field-label" for="event-city">City</label>
+        <input id="event-city" name="city" class="adm-input" [class.is-invalid]="!!fieldError('city')" [(ngModel)]="form.city" (ngModelChange)="clearFieldError('city')" />
+        @if (fieldError('city')) { <span class="adm-field-error">{{ fieldError('city') }}</span> }
       </div>
       <div class="adm-field">
-        <label class="adm-field-label">Capacity</label>
-        <input class="adm-input" type="number" [(ngModel)]="form.capacity" />
+        <label class="adm-field-label" for="event-venue">Venue</label>
+        <input id="event-venue" name="venue" class="adm-input" [class.is-invalid]="!!fieldError('venue')" [(ngModel)]="form.venue" (ngModelChange)="clearFieldError('venue')" placeholder="e.g. Community Hall" />
+        @if (fieldError('venue')) { <span class="adm-field-error">{{ fieldError('venue') }}</span> }
       </div>
       <div class="adm-field">
-        <label class="adm-field-label">Status</label>
-        <select class="adm-select" [(ngModel)]="form.status">
+        <label class="adm-field-label" for="event-category">Category</label>
+        <input id="event-category" name="category" class="adm-input" [class.is-invalid]="!!fieldError('category')" [(ngModel)]="form.category" (ngModelChange)="clearFieldError('category')" placeholder="Reunion" />
+        @if (fieldError('category')) { <span class="adm-field-error">{{ fieldError('category') }}</span> }
+      </div>
+      <div class="adm-field">
+        <label class="adm-field-label" for="event-capacity">Capacity</label>
+        <input id="event-capacity" name="capacity" class="adm-input" [class.is-invalid]="!!fieldError('capacity')" type="number" [(ngModel)]="form.capacity" (ngModelChange)="clearFieldError('capacity')" />
+        @if (fieldError('capacity')) { <span class="adm-field-error">{{ fieldError('capacity') }}</span> }
+      </div>
+      <div class="adm-field">
+        <label class="adm-field-label" for="event-status">Status</label>
+        <select id="event-status" name="status" class="adm-select" [class.is-invalid]="!!fieldError('status')" [(ngModel)]="form.status" (ngModelChange)="clearFieldError('status')">
           <option value="draft">Draft</option>
           <option value="published">Published</option>
           <option value="scheduled">Scheduled</option>
           <option value="archived">Archived</option>
         </select>
+        @if (fieldError('status')) { <span class="adm-field-error">{{ fieldError('status') }}</span> }
       </div>
       <div class="adm-field" style="grid-column: 1 / -1">
-        <label class="adm-field-label">Subtitle</label>
-        <input class="adm-input" [(ngModel)]="form.subtitle" placeholder="Short event introduction" />
+        <label class="adm-field-label" for="event-subtitle">Subtitle</label>
+        <input id="event-subtitle" name="subtitle" class="adm-input" [class.is-invalid]="!!fieldError('subtitle')" [ngModel]="form.subtitle" (ngModelChange)="onSubtitleChange($event); clearFieldError('subtitle')" placeholder="Suggested subtitle — you can edit this" />
+        @if (fieldError('subtitle')) { <span class="adm-field-error">{{ fieldError('subtitle') }}</span> }
       </div>
       <div class="adm-field" style="grid-column: 1 / -1">
-        <label class="adm-field-label">Description</label>
-        <textarea class="adm-textarea" [(ngModel)]="form.description" placeholder="Tell the story of this gathering…"></textarea>
+        <label class="adm-field-label" for="event-description">Description</label>
+        <textarea id="event-description" name="description" class="adm-textarea" [class.is-invalid]="!!fieldError('description')" [ngModel]="form.description" (ngModelChange)="onDescriptionChange($event); clearFieldError('description')" placeholder="Tell the story of this gathering…"></textarea>
+        @if (fieldError('description')) { <span class="adm-field-error">{{ fieldError('description') }}</span> }
       </div>
       <div class="adm-field" style="grid-column: 1 / -1">
-        <label class="adm-field-label">Full event description</label>
-        <textarea class="adm-textarea" [(ngModel)]="form.longDescription" placeholder="Full event details shown on the public event page"></textarea>
+        <label class="adm-field-label" for="event-longDescription">Full event description</label>
+        <textarea id="event-longDescription" name="longDescription" class="adm-textarea" [class.is-invalid]="!!fieldError('longDescription')" [ngModel]="form.longDescription" (ngModelChange)="onLongDescriptionChange($event); clearFieldError('longDescription')" placeholder="Full event details shown on the public event page"></textarea>
+        @if (fieldError('longDescription')) { <span class="adm-field-error">{{ fieldError('longDescription') }}</span> }
+      </div>
+      <div id="event-poster">
+        <app-adm-image-upload
+          label="Poster image"
+          [(value)]="form.poster"
+          [uploadHandler]="uploadMedia"
+          folder="events"
+          aspect="portrait"
+          placeholder="/images/event.jpg"
+          successMessage="Poster uploaded to R2."
+        />
+        @if (fieldError('poster')) { <span class="adm-field-error">{{ fieldError('poster') }}</span> }
+      </div>
+      <div id="event-banner">
+        <app-adm-image-upload
+          label="Banner image"
+          [(value)]="form.banner"
+          [uploadHandler]="uploadMedia"
+          folder="events"
+          aspect="landscape"
+          placeholder="/images/event.jpg"
+          successMessage="Banner uploaded to R2."
+        />
+        @if (fieldError('banner')) { <span class="adm-field-error">{{ fieldError('banner') }}</span> }
       </div>
       <div class="adm-field">
-        <label class="adm-field-label">City</label>
-        <input class="adm-input" [(ngModel)]="form.city" />
+        <label class="adm-field-label" for="event-gallery">Gallery image URLs (one per line)</label>
+        <textarea id="event-gallery" name="gallery" class="adm-textarea" [class.is-invalid]="!!fieldError('gallery')" [(ngModel)]="form.galleryText" (ngModelChange)="clearFieldError('gallery')"></textarea>
+        @if (fieldError('gallery')) { <span class="adm-field-error">{{ fieldError('gallery') }}</span> }
       </div>
       <div class="adm-field">
-        <label class="adm-field-label">End date (optional)</label>
-        <input class="adm-input" type="date" [(ngModel)]="form.endDate" />
-      </div>
-      <app-adm-image-upload
-        label="Poster image"
-        [(value)]="form.poster"
-        [uploadHandler]="uploadMedia"
-        folder="events"
-        aspect="portrait"
-        placeholder="/images/event.jpg"
-        successMessage="Poster uploaded to R2."
-      />
-      <app-adm-image-upload
-        label="Banner image"
-        [(value)]="form.banner"
-        [uploadHandler]="uploadMedia"
-        folder="events"
-        aspect="landscape"
-        placeholder="/images/event.jpg"
-        successMessage="Banner uploaded to R2."
-      />
-      <div class="adm-field">
-        <label class="adm-field-label">Gallery image URLs (one per line)</label>
-        <textarea class="adm-textarea" [(ngModel)]="form.galleryText"></textarea>
+        <label class="adm-field-label" for="event-tags">Tags (comma-separated)</label>
+        <input id="event-tags" name="tags" class="adm-input" [class.is-invalid]="!!fieldError('tags')" [(ngModel)]="form.tagsText" (ngModelChange)="clearFieldError('tags')" placeholder="Reunion, Alumni, Networking" />
+        @if (fieldError('tags')) { <span class="adm-field-error">{{ fieldError('tags') }}</span> }
       </div>
       <div class="adm-field">
-        <label class="adm-field-label">Tags (comma-separated)</label>
-        <input class="adm-input" [(ngModel)]="form.tagsText" placeholder="Reunion, Alumni, Networking" />
-      </div>
-      <div class="adm-field" style="grid-column: 1 / -1">
-        <label class="adm-field-label">Schedule (JSON array)</label>
-        <textarea class="adm-textarea" [(ngModel)]="form.scheduleText" placeholder='[{"time":"10:00 AM","title":"Welcome","detail":"Registration and greetings."}]'></textarea>
+        <label class="adm-field-label" for="event-organizer">Organizer</label>
+        <input id="event-organizer" name="organizer" class="adm-input" [class.is-invalid]="!!fieldError('organizer')" [(ngModel)]="form.organizer" (ngModelChange)="clearFieldError('organizer')" />
+        @if (fieldError('organizer')) { <span class="adm-field-error">{{ fieldError('organizer') }}</span> }
       </div>
       <div class="adm-field">
-        <label class="adm-field-label">Organizer</label>
-        <input class="adm-input" [(ngModel)]="form.organizer" />
+        <label class="adm-field-label" for="event-organizerRole">Organizer role</label>
+        <input id="event-organizerRole" name="organizerRole" class="adm-input" [class.is-invalid]="!!fieldError('organizerRole')" [(ngModel)]="form.organizerRole" (ngModelChange)="clearFieldError('organizerRole')" />
+        @if (fieldError('organizerRole')) { <span class="adm-field-error">{{ fieldError('organizerRole') }}</span> }
       </div>
-      <div class="adm-field">
-        <label class="adm-field-label">Organizer role</label>
-        <input class="adm-input" [(ngModel)]="form.organizerRole" />
-      </div>
-      <div style="grid-column: 1 / -1">
+      <div id="event-organizerPhoto" style="grid-column: 1 / -1">
         <app-adm-image-upload
           label="Organizer photo"
           [(value)]="form.organizerPhoto"
@@ -261,6 +288,7 @@
           placeholder="https://… or /images/…"
           successMessage="Organizer photo uploaded."
         />
+        @if (fieldError('organizerPhoto')) { <span class="adm-field-error">{{ fieldError('organizerPhoto') }}</span> }
       </div>
       <div class="adm-toggle-row" style="grid-column: 1 / -1; border: none; padding: 0">
         <div class="adm-toggle-row-text">
@@ -268,13 +296,14 @@
           <div class="adm-toggle-row-desc">Featured events appear prominently on the homepage.</div>
         </div>
         <label class="adm-switch">
-          <input type="checkbox" [(ngModel)]="form.featured" />
+          <input id="event-featured" name="featured" type="checkbox" [(ngModel)]="form.featured" (ngModelChange)="clearFieldError('featured')" />
           <span class="adm-switch-slider"></span>
         </label>
+        @if (fieldError('featured')) { <span class="adm-field-error">{{ fieldError('featured') }}</span> }
       </div>
     </div>
     <div foot>
-      <button class="adm-btn adm-btn-outline" (click)="showModal.set(false)" [disabled]="saving()">Cancel</button>
+      <button class="adm-btn adm-btn-outline" (click)="closeForm()" [disabled]="saving()">Cancel</button>
       <button class="adm-btn adm-btn-primary" (click)="save()" [disabled]="saving()">{{ saving() ? 'Saving…' : editing() ? 'Save changes' : 'Create event' }}</button>
     </div>
   </app-adm-modal>

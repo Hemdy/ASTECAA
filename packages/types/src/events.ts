@@ -1,11 +1,5 @@
 export type EventStatus = 'draft' | 'published' | 'scheduled' | 'archived';
 
-export interface EventScheduleItem {
-  time: string;
-  title: string;
-  detail: string;
-}
-
 export interface CmsEvent {
   id: string;
   slug: string;
@@ -22,7 +16,6 @@ export interface CmsEvent {
   poster: string;
   banner: string;
   gallery: string[];
-  schedule: EventScheduleItem[];
   organizer: string;
   organizerRole: string;
   organizerPhoto: string;
@@ -34,4 +27,6 @@ export interface CmsEvent {
 }
 
 export type PublicEvent = Omit<CmsEvent, 'status'> & { uuid?: string };
-export type EventInput = Omit<CmsEvent, 'id' | 'slug' | 'registered'>;
+export type EventInput = Omit<CmsEvent, 'id' | 'slug' | 'registered' | 'endDate'> & {
+  endDate: string;
+};

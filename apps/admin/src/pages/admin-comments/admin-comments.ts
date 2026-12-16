@@ -2,9 +2,12 @@ import { Component, signal, computed, inject, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AdmModal } from '../../components/adm-modal/adm-modal';
+import { AdmFormDraft } from '../../components/adm-form-draft';
 import { ToastService } from '@astec/ui';
 import { CmsApiService, DashboardApiService } from '@astec/api-client';
 import { AdminAuthService } from '../../auth.service';
+import { AdminDraftsService } from '../../admin-drafts.service';
+import type { AdminDraftContext } from '../../admin-drafts.service';
 
 export interface AdminCommentView {
   id: string;
@@ -36,7 +39,7 @@ export interface AdminCommentView {
 @Component({
   selector: 'app-admin-comments',
   standalone: true,
-  imports: [FormsModule, AdmModal],
+  imports: [FormsModule, AdmModal, AdmFormDraft],
   templateUrl: './admin-comments.html',
 })
 export class AdminComments implements OnInit {
@@ -45,6 +48,7 @@ export class AdminComments implements OnInit {
   private auth = inject(AdminAuthService);
   private toast = inject(ToastService);
   private dashboardApi = inject(DashboardApiService);
+  private drafts = inject(AdminDraftsService);
 
   comments = signal<AdminCommentView[]>([]);
   loading = signal(false);
@@ -80,6 +84,12 @@ export class AdminComments implements OnInit {
   });
 
   ngOnInit() {
+    const draft = this.drafts.read('admin-comments-reply');
+    const draftId = draft?.open ? draft.context['id'] : null;
+    if (typeof draftId === 'string') {
+      const target = this.comments().find((comment) => comment.id === draftId);
+      if (target) this.replyTarget.set(target);
+    }
     void this.loadComments();
     this.route.queryParams.subscribe((params) => {
       if (typeof params['q'] === 'string') {
@@ -113,6 +123,12 @@ export class AdminComments implements OnInit {
           createdAt: c.createdAt || new Date().toISOString(),
         }))
       );
+      const draft = this.drafts.read('admin-comments-reply');
+      const draftId = draft?.open ? draft.context['id'] : null;
+      if (typeof draftId === 'string') {
+        const target = this.comments().find((comment) => comment.id === draftId);
+        if (target) this.replyTarget.set(target);
+      }
       void this.dashboardApi.refreshSidebarCounts();
     } catch (err: any) {
       this.toast.show(err.message || 'Failed to load comments');
@@ -160,8 +176,24 @@ export class AdminComments implements OnInit {
   }
 
   openReply(c: AdminCommentView) {
+    const draft = this.drafts.read('admin-comments-reply');
+    if (draft?.context['id'] === c.id && draft.fields.length > 0) {
+      this.replyTarget.set(c);
+      this.drafts.activate('admin-comments-reply', this.replyDraftContext());
+      return;
+    }
     this.replyTarget.set(c);
     this.replyText = '';
+    this.drafts.activate('admin-comments-reply', this.replyDraftContext(), true);
+  }
+
+  replyDraftContext(): AdminDraftContext {
+    return { id: this.replyTarget()?.id ?? null };
+  }
+
+  closeReply(): void {
+    this.drafts.close('admin-comments-reply', this.replyDraftContext());
+    this.replyTarget.set(null);
   }
 
   async sendReply() {
@@ -180,6 +212,7 @@ export class AdminComments implements OnInit {
         avatar: '/images/ASTECAA.jpg',
       });
       this.toast.show('Reply saved and published to the community wall.');
+      this.drafts.clear('admin-comments-reply');
       this.replyTarget.set(null);
       this.replyText = '';
       await this.loadComments();

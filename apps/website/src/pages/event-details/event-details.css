@@ -125,60 +125,6 @@
   margin-top: 20px;
 }
 
-/* Schedule */
-.schedule {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  position: relative;
-}
-.schedule::before {
-  content: '';
-  position: absolute;
-  left: 86px;
-  top: 8px;
-  bottom: 8px;
-  width: 2px;
-  background: linear-gradient(to bottom, var(--c-gold-400), rgba(196, 154, 69, 0.2));
-}
-.sched-item {
-  display: grid;
-  grid-template-columns: 80px 1fr;
-  gap: 28px;
-  padding: 14px 0;
-  position: relative;
-}
-.sched-time {
-  font-family: var(--font-cinzel);
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--c-burgundy-600);
-  text-align: right;
-  padding-top: 2px;
-  position: relative;
-}
-.sched-item::after {
-  content: '';
-  position: absolute;
-  left: 80px;
-  top: 22px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--c-gold-500);
-  box-shadow: 0 0 0 3px var(--c-bg-100), 0 0 0 5px var(--c-gold-300);
-  z-index: 1;
-}
-.sched-body h4 {
-  font-size: 1.1rem;
-  margin-bottom: 4px;
-}
-.sched-body p {
-  font-size: 0.92rem;
-  color: var(--c-ink-soft);
-  margin: 0;
-}
-
 /* Detail gallery */
 .detail-gallery {
   display: grid;
@@ -733,19 +679,5 @@ background: var(--surface-raised);
   }
   .related-grid {
     grid-template-columns: 1fr;
-  }
-  .schedule::before {
-    left: 6px;
-  }
-  .sched-item {
-    grid-template-columns: 1fr;
-    gap: 6px;
-    padding-left: 22px;
-  }
-  .sched-time {
-    text-align: left;
-  }
-  .sched-item::after {
-    left: 0;
   }
 }

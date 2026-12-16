@@ -5,7 +5,7 @@
   </div>
   <div style="margin-left: auto; display: flex; gap: 10px">
     <button class="adm-btn adm-btn-outline" (click)="exportCsv()"><i class="ri-download-2-line"></i> Export CSV</button>
-    <button class="adm-btn adm-btn-primary" (click)="inviteModal.set(true)"><i class="ri-user-add-line"></i> Invite User</button>
+    <button class="adm-btn adm-btn-primary" (click)="openInvite()"><i class="ri-user-add-line"></i> Invite User</button>
   </div>
 </div>
 
@@ -132,7 +132,7 @@
 </div>
 
 @if (inviteModal()) {
-  <app-adm-modal title="Invite User" (close)="inviteModal.set(false)">
+  <app-adm-modal title="Invite User" admFormDraft="admin-users-invite" [draftContext]="{ mode: 'invite' }" (close)="closeInvite()">
     <div class="adm-field">
       <label class="adm-field-label">Email Address</label>
       <input class="adm-input" [(ngModel)]="inviteEmail" placeholder="colleague@example.com" />
@@ -145,14 +145,14 @@
       </select>
     </div>
     <div foot>
-      <button class="adm-btn adm-btn-outline" (click)="inviteModal.set(false)">Cancel</button>
+      <button class="adm-btn adm-btn-outline" (click)="closeInvite()">Cancel</button>
       <button class="adm-btn adm-btn-primary" (click)="sendInvite()">Send invitation</button>
     </div>
   </app-adm-modal>
 }
 
 @if (editTarget()) {
-  <app-adm-modal title="Edit User Role" (close)="editTarget.set(null)">
+  <app-adm-modal title="Edit User Role" admFormDraft="admin-users-role" [draftContext]="roleDraftContext()" (close)="closeRoleEditor()">
     <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 16px">
       <img class="adm-avatar adm-avatar-lg" [src]="editTarget()!.avatar" [alt]="editTarget()!.name" (error)="onAvatarImageError($event)" />
       <div>
@@ -167,7 +167,7 @@
       </select>
     </div>
     <div foot>
-      <button class="adm-btn adm-btn-outline" (click)="editTarget.set(null)">Cancel</button>
+      <button class="adm-btn adm-btn-outline" (click)="closeRoleEditor()">Cancel</button>
       <button class="adm-btn adm-btn-primary" (click)="saveRole()">Save</button>
     </div>
   </app-adm-modal>

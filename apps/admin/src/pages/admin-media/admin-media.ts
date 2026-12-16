@@ -1,4 +1,4 @@
-import { Component, signal, computed, inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, signal, computed, inject, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
@@ -6,6 +6,7 @@ import { ToastService } from '@astec/ui';
 import { CmsApiService } from '@astec/api-client';
 import type { CmsMediaItem } from '@astec/types';
 import { formatFileSize, prepareMediaUploadPayload } from '@astec/ui';
+import { AdminDraftsService } from '../../admin-drafts.service';
 
 interface QueuedMediaFile {
   file: File;
@@ -13,6 +14,14 @@ interface QueuedMediaFile {
   sizeFormatted: string;
   previewUrl: string | null;
   isImage: boolean;
+}
+
+interface AdminMediaDraft {
+  uploadModal?: boolean;
+  uploadFolder?: string;
+  newFolderModal?: boolean;
+  newFolderName?: string;
+  selectedFileCount?: number;
 }
 
 @Component({
@@ -26,6 +35,7 @@ export class AdminMedia implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private cmsApi = inject(CmsApiService);
   private toast = inject(ToastService);
+  private drafts = inject(AdminDraftsService);
 
   items = signal<CmsMediaItem[]>([]);
   loading = signal(false);
@@ -36,15 +46,16 @@ export class AdminMedia implements OnInit, OnDestroy {
 
   // Folders state
   folders = signal<string[]>(['General', 'Gallery', 'Reunions', 'Concerts', 'Harvest']);
-  newFolderModal = signal(false);
-  newFolderName = '';
+  newFolderModal = signal(this.drafts.readValue<AdminMediaDraft>('admin-media-folder')?.newFolderModal ?? false);
+  newFolderName = this.drafts.readValue<AdminMediaDraft>('admin-media-folder')?.newFolderName ?? '';
 
   // Upload modal state
-  uploadModal = signal(false);
+  uploadModal = signal(this.drafts.readValue<AdminMediaDraft>('admin-media-upload')?.uploadModal ?? false);
   uploading = signal(false);
   uploadError = signal('');
   uploadFolder = signal('General');
   selectedFiles = signal<QueuedMediaFile[]>([]);
+  missingFileCount = signal(0);
   private pendingOpenId: string | null = null;
 
   filtered = computed(() => {
@@ -74,6 +85,13 @@ export class AdminMedia implements OnInit, OnDestroy {
   });
 
   ngOnInit() {
+    const uploadDraft = this.drafts.readValue<AdminMediaDraft>('admin-media-upload');
+    if (uploadDraft) {
+      this.uploadFolder.set(uploadDraft.uploadFolder ?? 'General');
+      this.missingFileCount.set(uploadDraft.selectedFileCount ?? 0);
+    }
+    const files = this.drafts.readTransient<File[]>('admin-media-files');
+    if (files) this.setQueuedFiles(files);
     void this.loadMedia();
     this.route.queryParams.subscribe((params) => {
       if (params['action'] === 'upload') {
@@ -123,8 +141,16 @@ export class AdminMedia implements OnInit, OnDestroy {
   }
 
   openNewFolder() {
-    this.newFolderName = '';
+    if (!this.drafts.readValue<AdminMediaDraft>('admin-media-folder')) {
+      this.newFolderName = '';
+    }
     this.newFolderModal.set(true);
+    this.saveFolderDraft();
+  }
+
+  closeNewFolder(): void {
+    this.newFolderModal.set(false);
+    this.saveFolderDraft();
   }
 
   async createFolder() {
@@ -138,6 +164,7 @@ export class AdminMedia implements OnInit, OnDestroy {
       this.toast.show(`Folder "${name}" created.`);
       this.newFolderModal.set(false);
       this.newFolderName = '';
+      this.drafts.clear('admin-media-folder');
       const updatedFolders = await this.cmsApi.adminListMediaFolders();
       this.folders.set(updatedFolders);
     } catch (err: any) {
@@ -178,17 +205,20 @@ export class AdminMedia implements OnInit, OnDestroy {
   }
 
   openUpload() {
-    this.setQueuedFiles([]);
+    if (!this.drafts.readValue<AdminMediaDraft>('admin-media-upload')) {
+      this.setQueuedFiles([]);
+      this.uploadFolder.set(this.folder() !== 'all' ? this.folder() : 'General');
+    }
     this.uploadError.set('');
-    this.uploadFolder.set(this.folder() !== 'all' ? this.folder() : 'General');
     this.uploadModal.set(true);
+    this.saveUploadDraft();
   }
 
   closeUpload() {
     if (this.uploading()) return;
-    this.setQueuedFiles([]);
     this.uploadError.set('');
     this.uploadModal.set(false);
+    this.saveUploadDraft();
   }
 
   onFilesSelected(event: Event) {
@@ -219,12 +249,15 @@ export class AdminMedia implements OnInit, OnDestroy {
       }
       return list.filter((_, i) => i !== index);
     });
+    this.persistFiles();
+    this.saveUploadDraft();
   }
 
   clearQueuedFiles() {
     if (this.uploading()) return;
     this.setQueuedFiles([]);
     this.uploadError.set('');
+    this.saveUploadDraft();
   }
 
   async confirmUpload() {
@@ -251,6 +284,8 @@ export class AdminMedia implements OnInit, OnDestroy {
       this.toast.show(`${count} file(s) uploaded.`);
       this.setQueuedFiles([]);
       this.uploadModal.set(false);
+      this.drafts.clearTransient('admin-media-files');
+      this.drafts.clear('admin-media-upload');
       await this.loadMedia();
     } catch (err: any) {
       const msg = err?.message || 'Upload failed';
@@ -275,6 +310,43 @@ export class AdminMedia implements OnInit, OnDestroy {
       };
     });
     this.selectedFiles.set(next);
+    this.persistFiles();
+    this.missingFileCount.set(0);
+    this.saveUploadDraft();
+  }
+
+  hasMissingFiles(): boolean {
+    return this.selectedFiles().length === 0 && this.missingFileCount() > 0;
+  }
+
+  @HostListener('input')
+  @HostListener('change')
+  onFormChange(): void {
+    if (this.uploadModal() || this.drafts.readValue<AdminMediaDraft>('admin-media-upload')) {
+      this.saveUploadDraft();
+    }
+    if (this.newFolderModal() || this.drafts.readValue<AdminMediaDraft>('admin-media-folder')) {
+      this.saveFolderDraft();
+    }
+  }
+
+  private saveUploadDraft(): void {
+    this.drafts.saveValue<AdminMediaDraft>('admin-media-upload', {
+      uploadModal: this.uploadModal(),
+      uploadFolder: this.uploadFolder(),
+      selectedFileCount: this.selectedFiles().length || this.missingFileCount(),
+    });
+  }
+
+  private saveFolderDraft(): void {
+    this.drafts.saveValue<AdminMediaDraft>('admin-media-folder', {
+      newFolderModal: this.newFolderModal(),
+      newFolderName: this.newFolderName,
+    });
+  }
+
+  private persistFiles(): void {
+    this.drafts.setTransient('admin-media-files', this.selectedFiles().map((entry) => entry.file));
   }
 
   private revokeQueuedPreviews(entries: QueuedMediaFile[]): void {

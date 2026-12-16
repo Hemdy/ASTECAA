@@ -1,6 +1,7 @@
-import { Component, signal, inject } from '@angular/core';
+import { Component, signal, inject, HostListener } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ToastService } from '@astec/ui';
+import { AdminDraftsService } from '../../admin-drafts.service';
 
 interface GeneralSettings {
   siteName: string;
@@ -14,6 +15,17 @@ interface GeneralSettings {
 }
 
 type GeneralToggleKey = 'maintenance' | 'registrations' | 'comments' | 'newsletter';
+type SettingsTab = 'general' | 'branding' | 'seo' | 'nav' | 'legal' | 'email';
+
+interface SettingsDraft {
+  tab: SettingsTab;
+  general: GeneralSettings;
+  seo: { title: string; description: string };
+  nav: Array<{ label: string; path: string }>;
+  emailTemplate: string;
+  emailSubject: string;
+  emailBody: string;
+}
 
 @Component({
   selector: 'app-admin-settings',
@@ -23,7 +35,8 @@ type GeneralToggleKey = 'maintenance' | 'registrations' | 'comments' | 'newslett
 })
 export class AdminSettings {
   private toast = inject(ToastService);
-  tab = signal<'general' | 'branding' | 'seo' | 'nav' | 'legal' | 'email'>('general');
+  private drafts = inject(AdminDraftsService);
+  tab = signal<SettingsTab>(this.drafts.readValue<SettingsDraft>('admin-settings')?.tab ?? 'general');
 
   general: GeneralSettings = {
     siteName: 'ASTECAA',
@@ -68,7 +81,43 @@ export class AdminSettings {
   emailBody = 'Dear {name},\n\nWelcome to the ASTECAA community archive. We are glad to have you.\n\nEvery month we send a quiet note — upcoming gatherings, a newly digitised memory, and a story from the community.\n\nWith warmth,\nThe ASTECAA Stewards';
 
   save() {
+    this.drafts.clear('admin-settings');
     this.toast.show('Settings saved.');
+  }
+
+  setTab(tab: SettingsTab): void {
+    this.tab.set(tab);
+    this.saveDraft();
+  }
+
+  @HostListener('input')
+  @HostListener('change')
+  saveDraft(): void {
+    this.drafts.saveValue<SettingsDraft>('admin-settings', {
+      tab: this.tab(),
+      general: { ...this.general },
+      seo: { ...this.seo },
+      nav: this.nav.map((item) => ({ ...item })),
+      emailTemplate: this.emailTemplate,
+      emailSubject: this.emailSubject,
+      emailBody: this.emailBody,
+    });
+  }
+
+  private restoreDraft(): void {
+    const draft = this.drafts.readValue<SettingsDraft>('admin-settings');
+    if (!draft) return;
+    this.tab.set(draft.tab);
+    this.general = { ...draft.general };
+    this.seo = { ...draft.seo };
+    this.nav = draft.nav.map((item) => ({ ...item }));
+    this.emailTemplate = draft.emailTemplate;
+    this.emailSubject = draft.emailSubject;
+    this.emailBody = draft.emailBody;
+  }
+
+  constructor() {
+    this.restoreDraft();
   }
 
   toggleGeneral(key: GeneralToggleKey) {

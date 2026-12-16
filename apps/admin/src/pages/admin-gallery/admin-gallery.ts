@@ -1,4 +1,4 @@
-import { Component, signal, computed, inject, OnInit, DestroyRef } from '@angular/core';
+import { Component, signal, computed, inject, OnInit, DestroyRef, HostListener } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AdmConfirm } from '../../components/adm-confirm/adm-confirm';
@@ -12,6 +12,7 @@ import {
   prepareMediaUploadPayload,
   titleFromFilename,
 } from '@astec/ui';
+import { AdminDraftsService } from '../../admin-drafts.service';
 
 export interface BulkUploadEntry {
   id: string;
@@ -22,6 +23,24 @@ export interface BulkUploadEntry {
   previewUrl: string | null;
   status: 'pending' | 'uploading' | 'done' | 'error';
   error?: string;
+}
+
+interface GallerySingleUploadDraft {
+  uploadModal: boolean;
+  selectedFileName: string | null;
+  uploadTitle: string;
+  uploadCaption: string;
+  uploadAlbum: string;
+  uploadYear: number;
+  uploadFeatured: boolean;
+}
+
+interface GalleryBulkUploadDraft {
+  bulkModal: boolean;
+  bulkAlbum: string;
+  bulkYear: number;
+  bulkFeatured: boolean;
+  pendingFileCount: number;
 }
 
 @Component({
@@ -35,6 +54,7 @@ export class AdminGallery implements OnInit {
   private readonly cmsApi = inject(CmsApiService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly drafts = inject(AdminDraftsService);
 
   items = signal<CmsGalleryItem[]>([]);
   loading = signal(false);
@@ -43,8 +63,8 @@ export class AdminGallery implements OnInit {
   typeFilter = signal('');
   featFilter = signal('');
   selected = signal<string[]>([]);
-  uploadModal = signal(false);
-  bulkModal = signal(false);
+  uploadModal = signal(this.drafts.readValue<GallerySingleUploadDraft>('admin-gallery-single-upload')?.uploadModal ?? false);
+  bulkModal = signal(this.drafts.readValue<GalleryBulkUploadDraft>('admin-gallery-bulk-upload')?.bulkModal ?? false);
   confirmDelete = signal(false);
   uploading = signal(false);
   uploadError = signal<string | null>(null);
@@ -53,6 +73,9 @@ export class AdminGallery implements OnInit {
   // Single Upload Form State
   selectedFile = signal<File | null>(null);
   selectedFilePreview = signal<string | null>(null);
+  missingSingleFileName = signal<string | null>(
+    this.drafts.readValue<GallerySingleUploadDraft>('admin-gallery-single-upload')?.selectedFileName ?? null,
+  );
   uploadTitle = signal('');
   uploadCaption = signal('');
   uploadAlbum = signal('Annual Reunions');
@@ -122,6 +145,29 @@ export class AdminGallery implements OnInit {
   });
 
   constructor() {
+    const singleDraft = this.drafts.readValue<GallerySingleUploadDraft>('admin-gallery-single-upload');
+    if (singleDraft) {
+      this.uploadTitle.set(singleDraft.uploadTitle);
+      this.uploadCaption.set(singleDraft.uploadCaption);
+      this.uploadAlbum.set(singleDraft.uploadAlbum);
+      this.uploadYear.set(singleDraft.uploadYear);
+      this.uploadFeatured.set(singleDraft.uploadFeatured);
+    }
+    const bulkDraft = this.drafts.readValue<GalleryBulkUploadDraft>('admin-gallery-bulk-upload');
+    if (bulkDraft) {
+      this.bulkAlbum.set(bulkDraft.bulkAlbum);
+      this.bulkYear.set(bulkDraft.bulkYear);
+      this.bulkFeatured.set(bulkDraft.bulkFeatured);
+    }
+    const file = this.drafts.readTransient<File>('admin-gallery-single-file');
+    if (file) {
+      this.selectedFile.set(file);
+      this.missingSingleFileName.set(null);
+      if (inferMediaMimeType(file).startsWith('image/')) {
+        this.selectedFilePreview.set(URL.createObjectURL(file));
+      }
+    }
+    this.restoreBulkEntries();
     this.destroyRef.onDestroy(() => {
       this.revokePreview(this.selectedFilePreview());
       this.revokeBulkPreviews(this.bulkEntries());
@@ -202,30 +248,34 @@ export class AdminGallery implements OnInit {
   }
 
   openSingleUpload() {
-    this.resetUploadForm();
+    if (!this.drafts.readValue<GallerySingleUploadDraft>('admin-gallery-single-upload')) {
+      this.resetUploadForm();
+    }
     this.uploadModal.set(true);
+    this.saveSingleUploadDraft(true);
   }
 
   closeSingleUpload() {
     if (this.uploading()) return;
     this.uploadModal.set(false);
-    this.resetUploadForm();
+    this.saveSingleUploadDraft();
   }
 
   openBulkUpload() {
-    this.clearBulkEntries();
+    if (!this.drafts.readValue<GalleryBulkUploadDraft>('admin-gallery-bulk-upload')) {
+      this.clearBulkEntries();
+    }
     this.bulkProgress.set(null);
     this.bulkError.set(null);
-    this.bulkFeatured.set(false);
     this.bulkModal.set(true);
+    this.saveBulkUploadDraft(true);
   }
 
   closeBulkUpload() {
     if (this.uploading()) return;
     this.bulkModal.set(false);
-    this.clearBulkEntries();
     this.bulkProgress.set(null);
-    this.bulkError.set(null);
+    this.saveBulkUploadDraft(false);
   }
 
   onFileSelected(event: Event) {
@@ -257,6 +307,8 @@ export class AdminGallery implements OnInit {
     this.uploadError.set(null);
     this.revokePreview(this.selectedFilePreview());
     this.selectedFile.set(file);
+    this.missingSingleFileName.set(null);
+    this.drafts.setTransient('admin-gallery-single-file', file);
     if (!this.uploadTitle()) {
       this.uploadTitle.set(titleFromFilename(file.name));
     }
@@ -266,6 +318,7 @@ export class AdminGallery implements OnInit {
     } else {
       this.selectedFilePreview.set(null);
     }
+    this.saveSingleUploadDraft();
   }
 
   async confirmUpload() {
@@ -346,6 +399,8 @@ export class AdminGallery implements OnInit {
     }
     if (additions.length > 0) {
       this.bulkEntries.update((list) => [...list, ...additions]);
+      this.persistBulkEntries();
+      this.saveBulkUploadDraft();
     }
   }
 
@@ -353,6 +408,7 @@ export class AdminGallery implements OnInit {
     this.bulkEntries.update((list) =>
       list.map((entry) => (entry.id === id ? { ...entry, title } : entry)),
     );
+    this.persistBulkEntries();
   }
 
   removeBulkEntry(id: string) {
@@ -360,12 +416,16 @@ export class AdminGallery implements OnInit {
     const target = this.bulkEntries().find((e) => e.id === id);
     if (target) this.revokePreview(target.previewUrl);
     this.bulkEntries.update((list) => list.filter((e) => e.id !== id));
+    this.persistBulkEntries();
+    this.saveBulkUploadDraft();
   }
 
   clearBulkEntries() {
     if (this.uploading()) return;
     this.revokeBulkPreviews(this.bulkEntries());
     this.bulkEntries.set([]);
+    this.drafts.clearTransient('admin-gallery-bulk-files');
+    this.saveBulkUploadDraft();
   }
 
   async confirmBulkUpload() {
@@ -414,6 +474,7 @@ export class AdminGallery implements OnInit {
         this.toast.show(`${succeeded} file(s) uploaded successfully to gallery.`);
         this.bulkModal.set(false);
         this.clearBulkEntries();
+        this.drafts.clear('admin-gallery-bulk-upload');
       } else if (succeeded > 0) {
         const msg = `Uploaded ${succeeded} file(s); ${failed} failed (${firstError}). Retry the remaining items.`;
         this.bulkError.set(msg);
@@ -437,6 +498,8 @@ export class AdminGallery implements OnInit {
     this.bulkEntries.update((list) =>
       list.map((entry) => (entry.id === id ? { ...entry, status, error } : entry)),
     );
+    this.persistBulkEntries();
+    this.saveBulkUploadDraft();
   }
 
   private async uploadGalleryEntry(
@@ -483,6 +546,61 @@ export class AdminGallery implements OnInit {
     this.uploadCaption.set('');
     this.uploadFeatured.set(false);
     this.uploadError.set(null);
+    this.drafts.clearTransient('admin-gallery-single-file');
+    this.drafts.clear('admin-gallery-single-upload');
+    this.missingSingleFileName.set(null);
+  }
+
+  @HostListener('input')
+  @HostListener('change')
+  onUploadFormChange(): void {
+    if (this.uploadModal() || this.drafts.readValue<GallerySingleUploadDraft>('admin-gallery-single-upload')) {
+      this.saveSingleUploadDraft();
+    }
+    if (this.bulkModal() || this.drafts.readValue<GalleryBulkUploadDraft>('admin-gallery-bulk-upload')) {
+      this.saveBulkUploadDraft();
+    }
+  }
+
+  private saveSingleUploadDraft(open = this.uploadModal()): void {
+    this.drafts.saveValue<GallerySingleUploadDraft>('admin-gallery-single-upload', {
+      uploadModal: open,
+      selectedFileName: this.selectedFile()?.name ?? this.missingSingleFileName(),
+      uploadTitle: this.uploadTitle(),
+      uploadCaption: this.uploadCaption(),
+      uploadAlbum: this.uploadAlbum(),
+      uploadYear: this.uploadYear(),
+      uploadFeatured: this.uploadFeatured(),
+    });
+  }
+
+  hasMissingBulkFiles(): boolean {
+    const saved = this.drafts.readValue<GalleryBulkUploadDraft>('admin-gallery-bulk-upload');
+    return this.bulkEntries().length === 0 && (saved?.pendingFileCount ?? 0) > 0;
+  }
+
+  private saveBulkUploadDraft(open = this.bulkModal()): void {
+    this.drafts.saveValue<GalleryBulkUploadDraft>('admin-gallery-bulk-upload', {
+      bulkModal: open,
+      bulkAlbum: this.bulkAlbum(),
+      bulkYear: this.bulkYear(),
+      bulkFeatured: this.bulkFeatured(),
+      pendingFileCount: this.bulkEntries().length,
+    });
+  }
+
+  private persistBulkEntries(): void {
+    this.drafts.setTransient('admin-gallery-bulk-files', this.bulkEntries());
+  }
+
+  private restoreBulkEntries(): void {
+    const entries = this.drafts.readTransient<BulkUploadEntry[]>('admin-gallery-bulk-files');
+    if (!entries) return;
+    this.bulkEntries.set(entries.map((entry) => ({
+      ...entry,
+      previewUrl: entry.isVideo ? null : URL.createObjectURL(entry.file),
+      status: entry.status === 'uploading' ? 'pending' : entry.status,
+    })));
   }
 
   private revokePreview(url: string | null) {

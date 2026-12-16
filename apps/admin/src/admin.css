@@ -929,6 +929,23 @@ a {
   background: var(--ad-surface);
   box-shadow: 0 0 0 3px var(--ad-primary-soft);
 }
+.adm-input.is-invalid,
+.adm-textarea.is-invalid,
+.adm-select.is-invalid {
+  border-color: var(--ad-danger);
+}
+.adm-field-error,
+.adm-form-error {
+  color: var(--ad-danger);
+  font-size: 0.78rem;
+}
+.adm-form-error {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--ad-danger);
+  border-radius: var(--ad-radius-sm);
+  background: var(--ad-danger-soft);
+}
 .adm-textarea {
   resize: vertical;
   min-height: 110px;

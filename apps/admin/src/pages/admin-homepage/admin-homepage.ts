@@ -1,10 +1,25 @@
-import { Component, signal, inject, OnInit } from '@angular/core';
+import { Component, signal, inject, OnInit, HostListener } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdmImageUpload, ToastService } from '@astec/ui';
 import type { PreparedMediaPayload } from '@astec/ui';
 import { CmsApiService, EventsApiService } from '@astec/api-client';
 import { DEFAULT_HOMEPAGE_HERO_SLIDES, DEFAULT_HOMEPAGE_LEADERS } from '@astec/types';
 import type { CmsHomepageHeroSlide, CmsHomepageLeader, CmsHomepageSettings, CmsEvent } from '@astec/types';
+import { AdminDraftsService } from '../../admin-drafts.service';
+
+type HomepageTab = 'hero' | 'featured' | 'sections' | 'leadership' | 'footer';
+
+interface HomepageDraft {
+  tab: HomepageTab;
+  hero: AdminHomepage['hero'];
+  heroSlides: CmsHomepageHeroSlide[];
+  featured: AdminHomepage['featured'];
+  leadership: CmsHomepageLeader[];
+  sections: HomeSection[];
+  footer: AdminHomepage['footer'];
+  leaderForm: CmsHomepageLeader;
+  editingLeaderId: string | null;
+}
 
 interface HomeSection {
   id: string;
@@ -23,8 +38,9 @@ export class AdminHomepage implements OnInit {
   private cmsApi = inject(CmsApiService);
   private eventsApi = inject(EventsApiService);
   private toast = inject(ToastService);
+  private drafts = inject(AdminDraftsService);
 
-  tab = signal<'hero' | 'featured' | 'sections' | 'leadership' | 'footer'>('hero');
+  tab = signal<HomepageTab>(this.drafts.readValue<HomepageDraft>('admin-homepage')?.tab ?? 'hero');
   saving = signal(false);
   availableEvents = signal<CmsEvent[]>([]);
   leadership = signal<CmsHomepageLeader[]>(DEFAULT_HOMEPAGE_LEADERS.map((leader) => ({ ...leader })));
@@ -158,6 +174,7 @@ export class AdminHomepage implements OnInit {
     } catch (err: any) {
       this.toast.show(err.message || 'Failed to load homepage settings');
     }
+    this.restoreDraft();
   }
 
   toggleSection(id: string) {
@@ -173,11 +190,13 @@ export class AdminHomepage implements OnInit {
   startAddingLeader(): void {
     this.editingLeaderId.set(null);
     this.leaderForm = { id: '', name: '', role: '', photo: '', years: '', bio: '' };
+    this.saveDraft();
   }
 
   editLeader(leader: CmsHomepageLeader): void {
     this.editingLeaderId.set(leader.id);
     this.leaderForm = { ...leader };
+    this.saveDraft();
   }
 
   saveLeader(): void {
@@ -203,6 +222,7 @@ export class AdminHomepage implements OnInit {
         : [...leaders, leader],
     );
     this.startAddingLeader();
+    this.saveDraft();
   }
 
   removeLeader(id: string): void {
@@ -210,6 +230,7 @@ export class AdminHomepage implements OnInit {
     if (this.editingLeaderId() === id) {
       this.startAddingLeader();
     }
+    this.saveDraft();
   }
 
   async saveAll() {
@@ -230,11 +251,47 @@ export class AdminHomepage implements OnInit {
         footer: this.footer,
       };
       await this.cmsApi.adminUpdateHomepage(payload);
+      this.drafts.clear('admin-homepage');
       this.toast.show('ASTECAA homepage content saved to Neon. Changes are now live.');
     } catch (err: any) {
       this.toast.show(err.message || 'Failed to save homepage');
     } finally {
       this.saving.set(false);
     }
+  }
+
+  setTab(tab: HomepageTab): void {
+    this.tab.set(tab);
+    this.saveDraft();
+  }
+
+  @HostListener('input')
+  @HostListener('change')
+  saveDraft(): void {
+    this.drafts.saveValue<HomepageDraft>('admin-homepage', {
+      tab: this.tab(),
+      hero: { ...this.hero },
+      heroSlides: this.heroSlides.map((slide) => ({ ...slide })),
+      featured: { ...this.featured, stories: [...this.featured.stories] },
+      leadership: this.leadership().map((leader) => ({ ...leader })),
+      sections: this.sections().map((section) => ({ ...section })),
+      footer: { ...this.footer },
+      leaderForm: { ...this.leaderForm },
+      editingLeaderId: this.editingLeaderId(),
+    });
+  }
+
+  private restoreDraft(): void {
+    const draft = this.drafts.readValue<HomepageDraft>('admin-homepage');
+    if (!draft) return;
+    this.tab.set(draft.tab);
+    this.hero = { ...draft.hero };
+    this.heroSlides = draft.heroSlides.map((slide) => ({ ...slide }));
+    this.featured = { ...draft.featured, stories: [...draft.featured.stories] };
+    this.leadership.set(draft.leadership.map((leader) => ({ ...leader })));
+    this.sections.set(draft.sections.map((section) => ({ ...section })));
+    this.footer = { ...draft.footer };
+    this.leaderForm = { ...draft.leaderForm };
+    this.editingLeaderId.set(draft.editingLeaderId);
   }
 }

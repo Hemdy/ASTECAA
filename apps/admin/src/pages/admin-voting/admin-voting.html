@@ -169,7 +169,13 @@
 
 <!-- Election modal -->
 @if (showElectionModal()) {
-  <app-adm-modal [title]="editingElection() ? 'Edit Election' : 'Create New Election'" size="lg" (close)="showElectionModal.set(false)">
+  <app-adm-modal
+    [title]="editingElection() ? 'Edit Election' : 'Create New Election'"
+    size="lg"
+    admFormDraft="admin-voting-election"
+    [draftContext]="electionDraftContext()"
+    (close)="closeElectionEditor()"
+  >
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
       <div class="adm-field" style="grid-column: 1 / -1">
         <label class="adm-field-label">Election Title</label>
@@ -189,7 +195,7 @@
       </div>
     </div>
     <div foot>
-      <button class="adm-btn adm-btn-outline" (click)="showElectionModal.set(false)">Cancel</button>
+      <button class="adm-btn adm-btn-outline" (click)="closeElectionEditor()">Cancel</button>
       <button class="adm-btn adm-btn-primary" (click)="saveElection()">{{ editingElection() ? 'Save changes' : 'Create election' }}</button>
     </div>
   </app-adm-modal>
@@ -197,7 +203,12 @@
 
 <!-- Position modal -->
 @if (showPositionModal()) {
-  <app-adm-modal [title]="editingPosition() ? 'Edit Position' : 'Add Position'" (close)="showPositionModal.set(false)">
+  <app-adm-modal
+    [title]="editingPosition() ? 'Edit Position' : 'Add Position'"
+    admFormDraft="admin-voting-position"
+    [draftContext]="positionDraftContext()"
+    (close)="closePositionEditor()"
+  >
     <div style="display: flex; flex-direction: column; gap: 16px">
       <div class="adm-field">
         <label class="adm-field-label">Position Title</label>
@@ -213,7 +224,7 @@
       </div>
     </div>
     <div foot>
-      <button class="adm-btn adm-btn-outline" (click)="showPositionModal.set(false)">Cancel</button>
+      <button class="adm-btn adm-btn-outline" (click)="closePositionEditor()">Cancel</button>
       <button class="adm-btn adm-btn-primary" (click)="savePosition()">{{ editingPosition() ? 'Save changes' : 'Add position' }}</button>
     </div>
   </app-adm-modal>
@@ -221,7 +232,13 @@
 
 <!-- Candidate modal -->
 @if (showCandidateModal()) {
-  <app-adm-modal [title]="editingCandidate() ? 'Edit Candidate' : 'Add Candidate'" size="lg" (close)="showCandidateModal.set(false)">
+  <app-adm-modal
+    [title]="editingCandidate() ? 'Edit Candidate' : 'Add Candidate'"
+    size="lg"
+    admFormDraft="admin-voting-candidate"
+    [draftContext]="candidateDraftContext()"
+    (close)="closeCandidateEditor()"
+  >
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
       <div class="adm-field" style="grid-column: 1 / -1">
         <label class="adm-field-label">Full Name</label>
@@ -260,7 +277,7 @@
       </div>
     </div>
     <div foot>
-      <button class="adm-btn adm-btn-outline" (click)="showCandidateModal.set(false)">Cancel</button>
+      <button class="adm-btn adm-btn-outline" (click)="closeCandidateEditor()">Cancel</button>
       <button class="adm-btn adm-btn-primary" (click)="saveCandidate()">{{ editingCandidate() ? 'Save changes' : 'Add candidate' }}</button>
     </div>
   </app-adm-modal>
