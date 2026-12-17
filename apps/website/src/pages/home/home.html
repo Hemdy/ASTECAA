@@ -83,7 +83,7 @@
           <div class="sk-shimmer hero-sk-cta"></div>
         </div>
       </div>
-    } @else if (featured(); as event) {
+    } @else if (nextEvent() && featured(); as event) {
     <div class="hero-card" appReveal>
       <div class="hero-card-head">
         <span class="tag tag-burgundy">
@@ -115,7 +115,7 @@
         </div>
 
 
-          <app-countdown [target]="event.date" />
+          <app-countdown [target]="event.date" [time]="event.time" />
        
 
         <a [routerLink]="['/events', event.id]" class="hero-card-cta">
@@ -123,14 +123,6 @@
         </a>
       </div>
     </div>
-    } @else {
-      <div class="hero-card" appReveal>
-        <div class="hero-card-body">
-          <h3>No featured gathering yet</h3>
-          <p class="hero-card-sub">Check back soon for upcoming ASTECAA events.</p>
-          <a routerLink="/events" class="hero-card-cta">Browse gatherings →</a>
-        </div>
-      </div>
     }
   </div>
 
@@ -141,7 +133,7 @@
 <app-announcements-bar [announcements]="announcements()" />
 
 <!-- ============ FEATURED EVENT (large) ============ -->
-@if (isSectionEnabled('featured')) {
+@if (isSectionEnabled('featured') && (eventsLoading() || nextEvent())) {
 <section class="section">
   @if (eventsLoading()) {
     <div class="container featured" aria-busy="true" aria-label="Loading next gathering">
@@ -176,10 +168,10 @@
         </div>
       </div>
     </div>
-  } @else if (featured(); as event) {
+  } @else if (nextEvent(); as event) {
   <div class="container featured">
     <div class="featured-media" appReveal>
-      <img [src]="featuredMediaImage()" [alt]="event.title" class="photo-vintage" decoding="async" (error)="onEventImageError($event, event, 'banner')" />
+      <img [src]="nextEventMediaImage()" [alt]="event.title" class="photo-vintage" decoding="async" (error)="onEventImageError($event, event, 'banner')" />
       <div class="featured-seal seal">Since<br />1993</div>
       <div class="tape tape-tl"></div>
       <div class="tape tape-br"></div>
@@ -213,18 +205,10 @@
         <a [routerLink]="['/events', event.id]" class="btn btn-primary"
           >Read & Register</a
         >
-        <button class="btn btn-ghost">Share <i class="ri-share-forward-line"></i></button>
+        <button class="btn btn-ghost" (click)="shareEvent(event)">Share <i class="ri-share-forward-line"></i></button>
       </div>
     </div>
   </div>
-  } @else {
-    <div class="container">
-      <div class="shead">
-        <span class="eyebrow">The next gathering</span>
-        <h2>New events are on the way</h2>
-        <p>ASTECAA gatherings will appear here when they are published.</p>
-      </div>
-    </div>
   }
 </section>
 }
@@ -306,7 +290,7 @@
 }
 
 <!-- ============ UPCOMING EVENTS ============ -->
-@if (isSectionEnabled('events')) {
+@if (isSectionEnabled('events') && (eventsLoading() || upcomingEvents().length > 0)) {
 <section class="section">
   <div class="container">
     <div class="shead" appReveal>

@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, Input, OnChanges, OnDestroy, inject } from '@angular/core';
 import { UiState } from '../../ui-state';
 
 @Component({
@@ -7,25 +7,37 @@ import { UiState } from '../../ui-state';
   templateUrl: './countdown.html',
   styleUrl: './countdown.css',
 })
-export class Countdown implements OnInit, OnDestroy {
+export class Countdown implements OnChanges, OnDestroy {
   @Input({ required: true }) target!: string;
+  @Input() time = '';
   c = { days: 0, hours: 0, minutes: 0, seconds: 0, done: false };
   done = false;
   private ui = inject(UiState);
-  private timer: any;
+  private timer: ReturnType<typeof setInterval> | null = null;
 
-  ngOnInit() {
+  ngOnChanges() {
+    this.stopTimer();
     this.tick();
-    this.timer = setInterval(() => this.tick(), 1000);
+    if (!this.done) {
+      this.timer = setInterval(() => this.tick(), 1000);
+    }
   }
 
   ngOnDestroy() {
-    clearInterval(this.timer);
+    this.stopTimer();
   }
 
   private tick() {
-    this.c = this.ui.countdown(this.target);
+    this.c = this.ui.countdown(this.target, this.time);
     this.done = this.c.done;
+    if (this.done) this.stopTimer();
+  }
+
+  private stopTimer(): void {
+    if (this.timer !== null) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
   }
 
   pad(n: number) {

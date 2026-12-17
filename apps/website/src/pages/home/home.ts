@@ -9,7 +9,9 @@ import { ORGANIZERS, Organizer } from '../../data';
 import { UiState } from '../../ui-state';
 import { getAstecApiUrl } from '@astec/config';
 import { EventsApiService, CmsApiService } from '@astec/api-client';
+import { ToastService } from '@astec/ui';
 import { DEFAULT_HOMEPAGE_HERO_SLIDES } from '@astec/types';
+import { shareEventLink } from '../../event-sharing';
 import type {
   PublicEvent,
   CmsGalleryItem,
@@ -30,11 +32,13 @@ import type {
 export class Home implements OnInit, OnDestroy {
   private eventsApi = inject(EventsApiService);
   private cmsApi = inject(CmsApiService);
+  private toast = inject(ToastService);
 
   ui = new UiState();
   events = signal<PublicEvent[]>([]);
   homepage = signal<CmsHomepageSettings | null>(null);
   heroSlideIndex = signal(0);
+  featuredEventIndex = signal(0);
   heroSlideChanging = signal(false);
   private heroSlideTimer: number | null = null;
   private heroTransitionTimeout: number | null = null;
@@ -64,14 +68,20 @@ export class Home implements OnInit, OnDestroy {
     () => this.heroSlides()[this.heroSlideIndex()] ?? DEFAULT_HOMEPAGE_HERO_SLIDES[0],
   );
 
+  upcomingEvents = computed(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    return this.events()
+      .filter((event) => event.date >= today)
+      .sort((a, b) => a.date.localeCompare(b.date));
+  });
+
+  nextEvent = computed(() => this.upcomingEvents()[0] ?? null);
+
+  featuredEvents = computed(() => this.events().filter((event) => event.featured));
+
   featured = computed(() => {
-    const list = this.events();
-    const featId = this.homepage()?.featured?.eventId;
-    if (featId) {
-      const match = list.find((e) => e.id === featId || e.slug === featId || e.uuid === featId);
-      if (match) return match;
-    }
-    return list.find((event) => event.featured) ?? list[0] ?? null;
+    const list = this.featuredEvents();
+    return list.length > 0 ? list[this.featuredEventIndex() % list.length] : null;
   });
 
   featuredBanner = computed(() => {
@@ -92,8 +102,8 @@ export class Home implements OnInit, OnDestroy {
     );
   });
 
-  featuredMediaImage = computed(() => {
-    const ev = this.featured();
+  nextEventMediaImage = computed(() => {
+    const ev = this.nextEvent();
     return (
       this.resolveEventImage(ev?.banner) ||
       this.resolveEventImage(ev?.poster) ||
@@ -102,9 +112,9 @@ export class Home implements OnInit, OnDestroy {
   });
 
   upcoming = computed(() =>
-    this.events()
-      .filter((event) => event.id !== this.featured()?.id && event.date >= new Date().toISOString().slice(0, 10))
-      .slice(0, 4)
+    this.upcomingEvents()
+      .filter((event) => event.id !== this.nextEvent()?.id)
+      .slice(0, 4),
   );
 
   eventsError = signal<string | null>(null);
@@ -130,6 +140,10 @@ export class Home implements OnInit, OnDestroy {
     ) {
       this.heroSlideTimer = window.setInterval(() => {
         this.showHeroSlide((this.heroSlideIndex() + 1) % this.heroSlides().length);
+        const featuredCount = this.featuredEvents().length;
+        if (featuredCount > 1) {
+          this.featuredEventIndex.update((index) => (index + 1) % featuredCount);
+        }
       }, 7000);
     }
   }
@@ -147,6 +161,16 @@ export class Home implements OnInit, OnDestroy {
         this.heroSlideChanging.set(false);
         this.heroTransitionTimeout = null;
       }, 750);
+    }
+  }
+
+  async shareEvent(event: PublicEvent): Promise<void> {
+    try {
+      const url = new URL(`/events/${encodeURIComponent(event.id)}`, window.location.origin).toString();
+      const result = await shareEventLink(event.title, event.subtitle, url);
+      this.toast.show(shareMessage(result));
+    } catch {
+      this.toast.show('Could not share this event. Please try again.');
     }
   }
 
@@ -294,4 +318,10 @@ export class Home implements OnInit, OnDestroy {
   memoryImage(memory: CmsGalleryItem): string {
     return this.resolveEventImage(memory.url) || this.resolveEventImage(memory.thumb);
   }
+}
+
+function shareMessage(result: 'shared' | 'copied' | 'cancelled'): string {
+  if (result === 'shared') return 'Event shared.';
+  if (result === 'copied') return 'Event link copied.';
+  return 'Sharing cancelled.';
 }

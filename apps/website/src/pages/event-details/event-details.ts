@@ -5,11 +5,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { RevealDirective } from '../../reveal.directive';
 import { Countdown } from '../../components/countdown/countdown';
-import { MESSAGES } from '../../data';
+import type { CommunityMessage } from '../../data';
 import { ToastService } from '@astec/ui';
 import { UiState } from '../../ui-state';
 import { EventsApiService } from '@astec/api-client';
 import { MemberAuthService } from '../../services/member-auth';
+import { shareEventLink } from '../../event-sharing';
 import type { PublicEvent } from '@astec/types';
 
 @Component({
@@ -40,7 +41,7 @@ export class EventDetails {
   loadError = signal<string | null>(null);
   currentYear = new Date().getFullYear();
 
-  comments = signal(MESSAGES.slice(0, 3));
+  comments = signal<CommunityMessage[]>([]);
 
   // Comment form
   commentFName = '';
@@ -69,6 +70,7 @@ export class EventDetails {
     this.loading.set(true);
     this.loadError.set(null);
     this.ev.set(null);
+    this.comments.set([]);
     try {
       const [event, events] = await Promise.all([
         this.eventsApi.getPublic(id),
@@ -139,10 +141,20 @@ export class EventDetails {
     }
   }
 
-  share() {
-    this.toast.show(
-      'A share link has been copied to your clipboard.'
-    );
+  async share(): Promise<void> {
+    const event = this.ev();
+    if (!event) {
+      this.toast.show('Could not share this event. Please try again.');
+      return;
+    }
+
+    try {
+      const url = new URL(`/events/${encodeURIComponent(event.id)}`, window.location.origin).toString();
+      const result = await shareEventLink(event.title, event.subtitle, url);
+      this.toast.show(shareMessage(result));
+    } catch {
+      this.toast.show('Could not share this event. Please try again.');
+    }
   }
 
   addComment() {
@@ -195,4 +207,10 @@ export class EventDetails {
     const img = event.target as HTMLImageElement;
     img.src = '/images/empty/avatar-fallback.jpg';
   }
+}
+
+function shareMessage(result: 'shared' | 'copied' | 'cancelled'): string {
+  if (result === 'shared') return 'Event shared.';
+  if (result === 'copied') return 'Event link copied.';
+  return 'Sharing cancelled.';
 }

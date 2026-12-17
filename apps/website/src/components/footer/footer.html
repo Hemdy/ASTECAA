@@ -1,28 +1,36 @@
 <footer class="foot">
   <div class="container">
-    <section class="newsletter paper">
+    <section class="newsletter" aria-labelledby="newsletter-title">
       <div class="news-inner">
         <div class="news-text">
-          <span class="eyebrow">The Dispatch</span>
-          <h3>Letters from the archive</h3>
-          <p>
-            A quiet note, once a month — upcoming gatherings, a newly digitised
-            memory, and a story from the community. No noise, only ASTECAA.
-          </p>
+          <div class="news-kicker">
+            <span class="news-kicker-rule" aria-hidden="true"></span>
+            <span class="eyebrow">Stay Connected · The Dispatch</span>
+          </div>
+          <h3 id="newsletter-title">Letters from the archive</h3>
+          <p>A quiet note, once a month — upcoming gatherings, a newly digitised memory, and a story from the community. No noise, only ASTECAA.</p>
         </div>
-        <form class="news-form" (ngSubmit)="subscribe()">
-          <input
-            type="email"
-            name="email"
-            placeholder="Your email address"
-            [(ngModel)]="email"
-            required
-            aria-label="Email address"
-          />
-    
-         <span> <button type="submit" class="btn btn-gold">Subscribe</button></span>
+        <form class="news-form" (ngSubmit)="subscribe()" aria-label="Subscribe to archive letters">
+          <label class="news-input">
+            <i class="ri-mail-line" aria-hidden="true"></i>
+            <input
+              type="email"
+              name="email"
+              placeholder="Enter your email address"
+              [(ngModel)]="email"
+              required
+              autocomplete="email"
+              aria-label="Email address"
+            />
+          </label>
+          <button type="submit" class="news-submit">
+            <span>Subscribe</span>
+            <i class="ri-arrow-right-line" aria-hidden="true"></i>
+          </button>
         </form>
       </div>
+      <div class="news-postmark" aria-hidden="true"><i class="ri-leaf-line"></i></div>
+      <div class="news-wax-seal" aria-hidden="true"><i class="ri-leaf-line"></i></div>
     </section>
 
     <div class="foot-grid">

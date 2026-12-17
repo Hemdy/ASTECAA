@@ -257,7 +257,7 @@
             </span>
             <span class="milestone-title">{{ m.title }}</span>
             <span class="milestone-text">{{ m.text }}</span>
-            <span class="milestone-card-hint"><i class="ri-arrow-up-line"></i> Read the full story</span>
+            <span class="milestone-card-hint"><i class="ri-arrow-up-line"></i> Read more</span>
           </span>
           <span class="milestone-card-expanded">
             <span class="milestone-card-top">
@@ -277,19 +277,41 @@
 <!-- ============================================================
      HERITAGE QUOTE / ARCHIVAL PROVENANCE
      ============================================================ -->
-<section class="section section-paper quote-section">
-  <div class="container narrow text-center">
-    <div class="quote-card paper" appReveal>
-      <div class="quote-seal"><i class="ri-leaf-line"></i></div>
-      <span class="eyebrow gold">Archival Provenance</span>
-      <blockquote class="big-quote">
-        "We had nothing but what the land and our determination gave us, and that foundation has carried us across continents."
-      </blockquote>
-      <div class="quote-attribution">
-        <strong>Pioneer Class Reflection</strong>
-        <span>Owerrinta Historical Archives &middot; Recorded 1998</span>
+<section class="section provenance-section">
+  <div class="container provenance-container">
+    <article class="provenance-card" appReveal aria-labelledby="provenance-title">
+      <div class="provenance-label" id="provenance-title">
+        <span class="provenance-label-icon"><i class="ri-leaf-line"></i></span>
+        <span>Archival Provenance</span>
       </div>
-    </div>
+
+      <div class="provenance-photographs" aria-hidden="true">
+        <div class="provenance-photo-underlay"></div>
+        <figure class="provenance-photo">
+          <img src="/images/class-photograph.jpg" alt="" />
+        </figure>
+        <i class="ri-leaf-line provenance-leaf provenance-leaf-one"></i>
+        <i class="ri-leaf-line provenance-leaf provenance-leaf-two"></i>
+      </div>
+
+      <div class="provenance-copy">
+        <span class="provenance-quote-mark" aria-hidden="true">“</span>
+        <blockquote class="provenance-quote">
+          “We had nothing but what the land and our determination gave us, and that foundation has carried us across continents.”
+        </blockquote>
+        <div class="provenance-attribution">
+          <span class="provenance-rule" aria-hidden="true"></span>
+          <strong>Pioneer Class Reflection</strong>
+          <span class="provenance-rule" aria-hidden="true"></span>
+        </div>
+        <p class="provenance-record">Owerrinta Historical Archives <span aria-hidden="true">&middot;</span> Recorded 1998</p>
+      </div>
+
+      <div class="provenance-artifact" aria-hidden="true">
+        <i class="ri-quill-pen-line provenance-pen"></i>
+        <span class="provenance-wax-seal"><i class="ri-leaf-line"></i></span>
+      </div>
+    </article>
   </div>
 </section>
 
@@ -373,20 +395,25 @@
      CALL TO ACTION
      ============================================================ -->
 <section class="section section-paper about-cta-section">
-  <div class="container text-center cta" appReveal>
-    <div class="cta-card paper">
-      <span class="eyebrow gold">Stay Reconnected</span>
-      <h2>Be Part of the ASTECAA Story</h2>
-      <p class="lede cta-lede">
-        Reconnect with old classmates, attend upcoming reunions and events, cast your vote in association elections, and help us build a stronger community for generations to come.
-      </p>
-
-      <div class="cta-actions">
-        <a routerLink="/events" class="btn btn-gold btn-lg">
-          <i class="ri-calendar-event-line"></i> Explore Gatherings
+  <div class="container cta" appReveal>
+    <div class="cta-card">
+      <div class="cta-copy">
+        <span class="eyebrow gold"><i class="ri-links-line" aria-hidden="true"></i> Stay Reconnected</span>
+        <h2>Be Part of the ASTECAA Story</h2>
+        <p class="lede cta-lede">
+          Reconnect with old classmates, attend upcoming reunions and events, cast your vote in association elections, and help us build a stronger community for generations to come.
+        </p>
+      </div>
+      <div class="cta-actions" aria-label="Explore ASTECAA">
+        <a routerLink="/events" class="cta-link cta-link-primary">
+          <span class="cta-link-icon"><i class="ri-calendar-event-line" aria-hidden="true"></i></span>
+          <span>Explore Gatherings</span>
+          <i class="ri-arrow-right-line cta-link-arrow" aria-hidden="true"></i>
         </a>
-        <a routerLink="/community" class="btn btn-outline btn-lg">
-          <i class="ri-chat-voice-line"></i> View the Community Wall
+        <a routerLink="/community" class="cta-link">
+          <span class="cta-link-icon"><i class="ri-chat-voice-line" aria-hidden="true"></i></span>
+          <span>View the Community Wall</span>
+          <i class="ri-arrow-right-line cta-link-arrow" aria-hidden="true"></i>
         </a>
       </div>
     </div>

@@ -24,7 +24,7 @@
       <div class="cd-bar-text">
         <span class="eyebrow">The gathering begins in</span>
       </div>
-      <app-countdown [target]="e.date" />
+      <app-countdown [target]="e.date" [time]="e.time" />
       <div class="cd-bar-actions">
         <button class="btn btn-gold btn-sm" (click)="register()">Register</button>
         <button class="btn btn-outline btn-sm" (click)="share()">Share <i class="ri-share-forward-line"></i></button>
